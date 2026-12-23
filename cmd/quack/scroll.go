@@ -202,12 +202,13 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 		s = a.inspectorList(v, s)
 	} else if h := a.history; h != nil {
 		s.pos, s.count = &h.row, len(h.rows)
-		s.stride = max(56, a.fieldLine()+33)
+		s.stride = max(historyRowHeight, a.fieldLine()+19)
+		s.tall, s.extra = h.selected, a.historyExtra()
 		if !a.compactHistory() {
 			s.inset = gitHeaderHeight
 		}
 		s.height -= s.inset
-		if a.historyScroll().limit() > 0 {
+		if a.historyLanes(s) {
 			s.height -= historyTrackHeight
 		}
 	} else if v := a.gitView; v != nil {

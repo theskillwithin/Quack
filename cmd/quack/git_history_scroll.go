@@ -1,6 +1,9 @@
 package main
 
-import "strconv"
+import (
+	"math/bits"
+	"strconv"
+)
 
 const (
 	historyGraphX      = 15
@@ -19,6 +22,40 @@ func (a *app) historyScroll() scrollList {
 		height: a.historyColumns() * historyStride, motion: &a.horizontal}
 }
 
+// Show the lane scrollbar once the graph is scrolled sideways or a row in
+// view has a path past its edge. Test the full height, including what the
+// bar covers, so showing the bar can't hide its own reason.
+func (a *app) historyLanes(s scrollList) bool {
+	columns := a.historyScroll()
+	if columns.limit() == 0 {
+		return false
+	}
+	if a.history.col > 0 || a.drag == "historyScroll" {
+		return true
+	}
+	edge := a.historyColumns()
+	last := min(len(a.history.rows)-1, s.index(s.top()+s.height))
+	for i := s.index(s.top()); i <= last; i++ {
+		if a.history.rows[i].lanes() > edge {
+			return true
+		}
+	}
+	return false
+}
+
+// How many lanes this row draws in.
+func (c *historyCommit) lanes() int {
+	n := c.lane + 1
+	for _, lane := range c.parents {
+		n = max(n, lane+1)
+	}
+	for word := 0; word <= len(c.extra); word++ {
+		p := c.paths(word)
+		n = max(n, word*32+bits.Len32(p.through|p.joins))
+	}
+	return n
+}
+
 // Give the thumb most of the sidebar width even when only a few lanes
 // fit. This makes it possible to drag across hundreds of branches.
 func (a *app) historyTrack(rows, columns scrollList) (track, thumb box) {
@@ -35,7 +72,7 @@ func (a *app) historyTrack(rows, columns scrollList) (track, thumb box) {
 
 func (a *app) pressHistoryTrack(rows scrollList, x, y int) {
 	columns := a.historyScroll()
-	if columns.limit() == 0 {
+	if !a.historyLanes(rows) {
 		return
 	}
 	track, thumb := a.historyTrack(rows, columns)

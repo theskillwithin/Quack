@@ -55,8 +55,49 @@ func TestHistoryMetadataRow(t *testing.T) {
 	s := a.sidebarList()
 	mid := s.origin() + s.stride/2
 	x := a.historyLayout(0).labels[0].x
-	if a.historyColumns() < 4 || a.historyHitAt(0, x, mid).ref != -1 || a.historyHitAt(0, x, mid+historyMetaOffset).ref != 0 {
+	if a.historyColumns() < 4 || a.historyHitAt(0, x, mid).ref != -1 || a.historyHitAt(0, x, s.historyMetaLine(0)).ref != 0 {
 		t.Fatal("expected four visible lanes and a branch target only on the metadata line")
+	}
+}
+
+// The selected row grows to fit its subject. Every hit, scroll limit and
+// reveal has to agree on where the rows after it start.
+func TestHistorySelectedSubject(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h = 320, 460
+	h := &gitHistory{columns: 1, rows: make([]historyCommit, 40)}
+	for i := range h.rows {
+		h.rows[i] = historyCommit{id: strings.Repeat("a", 40), subject: strings.Repeat("subject ", 20)}
+	}
+	h.rows[4].subject = "Short"
+	a.history = h
+	for _, sel := range []int{0, 3, 4, 39} {
+		h.selected, h.row = sel, 0
+		s := a.sidebarList()
+		extra := historyWrap
+		if sel == 4 {
+			extra = 0
+		}
+		if s.extra != extra || s.limit() != len(h.rows)*s.stride+extra+2*s.pad-s.height {
+			t.Fatal("wrong height with row", sel, "selected", s.extra, s.limit())
+		}
+		next := s.origin()
+		for i := 0; i < 8; i++ {
+			height := s.stride
+			if i == sel {
+				height += extra
+			}
+			if s.index(next) != i || s.index(next+height-1) != i {
+				t.Fatal("row", i, "misses its own area with row", sel, "selected")
+			}
+			next += height
+		}
+		a.revealRow(s, 39, 0)
+		if s.destination() != float64(s.limit()-s.pad) && s.destination() != float64(s.limit()) {
+			t.Fatal("last row is cut off", s.destination(), s.limit())
+		}
+		a.stopScroll()
 	}
 }
 
