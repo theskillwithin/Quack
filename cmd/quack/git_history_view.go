@@ -159,12 +159,70 @@ type historyHit struct {
 	hash, more bool
 }
 
-const historyMetaOffset = 16
+const (
+	historyRowHeight = 42 // the subject above its details
+	historyWrap      = 17 // a second subject line
+	historyMeta      = 12 // center of the details, from the row's bottom edge
+	historyPill      = 16
+)
+
+func (a *app) historyFont(c *historyCommit) *face {
+	if a.currentHistory(c) {
+		return &a.caption
+	}
+	return &a.ui
+}
+
+// The subject, split where it wraps.
+func (a *app) historySubject(i int) (first, rest string) {
+	c := &a.history.rows[i]
+	return a.commitLine(c.subject, a.historyRoom(i), a.historyFont(c))
+}
+
+// The selected row grows to fit its details below a long subject.
+func (a *app) historyExtra() int {
+	h := a.history
+	if h.selected < 0 || h.selected >= len(h.rows) {
+		return 0
+	}
+	if _, rest := a.historySubject(h.selected); rest == "" {
+		return 0
+	}
+	return historyWrap
+}
+
+// A long subject takes the details' line in the other rows, so the list
+// stays compact without cutting titles off. Branch names always show.
+func (a *app) historyDetails(i int) bool {
+	if i == a.history.selected || len(a.history.rows[i].refs) > 0 {
+		return true
+	}
+	_, rest := a.historySubject(i)
+	return rest == ""
+}
+
+// The commit in use, or the revision shown in a file's history.
+func (a *app) currentHistory(c *historyCommit) bool {
+	if a.history.file != "" {
+		return a.revision != nil && c.id == a.revision.commit.id
+	}
+	return c.id == a.history.head
+}
+
+// Always leave room for the scrollbar so its appearance can't reflow a row.
+func (a *app) historyRoom(i int) int {
+	return a.Width - scrollW - 6 - historyGraphX - a.historyTextColumns(i)*historyStride - 5
+}
+
+// Center of the hash, branch and author line.
+func (s scrollList) historyMetaLine(i int) int {
+	return s.origin() + s.rowTop(i+1) - historyMeta - (s.stride-historyRowHeight)/2
+}
 
 // Only the metadata line contains branch and hash targets.
 func (a *app) historyHitAt(i, x, y int) historyHit {
 	s := a.sidebarList()
-	if abs(y-(s.origin()+i*s.stride+s.stride/2+historyMetaOffset)) > 9 {
+	if abs(y-s.historyMetaLine(i)) > historyPill/2 || !a.historyDetails(i) {
 		return historyHit{commit: &a.history.rows[i], ref: -1}
 	}
 	return a.historyTarget(i, x)
@@ -388,15 +446,12 @@ func (a *app) drawHistory(s scrollList) {
 	first := s.index(s.top() - 1)
 	last := min(len(h.rows), s.index(s.top()+s.height)+1)
 	for i := first; i < last; i++ {
-		y := s.origin() + i*s.stride
+		y, height := s.origin()+s.rowTop(i), s.rowHeight(i)
 		if y >= s.top()+s.height {
 			break
 		}
 		c := &h.rows[i]
-		current := c.id == h.head
-		if h.file != "" {
-			current = a.revision != nil && c.id == a.revision.commit.id
-		}
+		current := a.currentHistory(c)
 		bg := a.pane
 		if current {
 			bg = a.active
@@ -404,25 +459,36 @@ func (a *app) drawHistory(s scrollList) {
 			bg = a.hover
 		}
 		if bg != a.pane {
-			a.fill(0, y, a.Width-1, s.stride, bg)
+			a.fill(0, y, a.Width-1, height, bg)
 		}
 		if current {
-			a.fill(0, y, 2, s.stride, a.blue)
+			a.fill(0, y, 2, height, a.blue)
 		}
-		mid := y + s.stride/2
+		mid := s.historyMetaLine(i)
 		age := historyAge(now - c.when)
 		l := a.historyLayout(i)
 		tint := a.laneColor(c.lane)
-		a.fill(l.hash, y+s.stride-1, a.clip.w-l.hash-6, 1, a.border)
-		font := &a.ui
-		if current {
-			font = &a.caption
+		a.fill(l.hash, y+height-1, a.clip.w-l.hash-6, 1, a.border)
+		font, room := a.historyFont(c), a.historyRoom(i)
+		first, rest := a.historySubject(i)
+		second := rest != "" && i != h.selected && len(c.refs) == 0
+		if rest != "" && !second && height == s.stride {
+			first = c.subject // one line, cut short beside a branch name
 		}
-		a.historySubject(l.hash, mid, c.subject, font)
-		mid += historyMetaOffset
-		// The graph already carries the lane color. Reserve it here for the
-		// commit in use so a long list has one clear anchor.
-		hash := a.dim
+		baseline := y + s.stride/2 - 4
+		a.label(font, l.hash, baseline, a.fitLabel(font, first, room, ellipsisEnd), a.fg)
+		if second {
+			x := l.hash + room - a.width(&a.small, age)
+			a.note(x, mid+4, age, a.dim)
+			a.label(font, l.hash, mid+4, a.fitLabel(font, rest, x-8-l.hash, ellipsisEnd), a.fg)
+			continue
+		}
+		if height > s.stride {
+			a.label(font, l.hash, baseline+historyWrap, a.fitLabel(font, rest, room, ellipsisEnd), a.fg)
+		}
+		// Tint each hash enough to tell it from the author. Keep the full lane
+		// color for the commit in use so a long list has one clear anchor.
+		hash := a.dim.mix(tint, 96)
 		if current || i == hover {
 			hash = tint
 		}
@@ -432,10 +498,10 @@ func (a *app) drawHistory(s scrollList) {
 				break
 			}
 			fill := bg.mix(tint, 35)
-			if c.refs[j].name == h.branch && !c.refs[j].remote || i == hover && a.mx >= b.x && a.mx < b.x+b.w && abs(a.my-mid) <= 9 {
+			if c.refs[j].name == h.branch && !c.refs[j].remote || i == hover && a.mx >= b.x && a.mx < b.x+b.w && abs(a.my-mid) <= historyPill/2 {
 				fill = bg.mix(tint, 65)
 			}
-			a.rounded(box{b.x, mid - 9, b.w, 18}, 4, fill)
+			a.rounded(box{b.x, mid - historyPill/2, b.w, historyPill}, 4, fill)
 			a.note(b.x+4, mid+4, b.text, tint)
 		}
 		if l.more.w > 0 {
@@ -458,7 +524,7 @@ func (a *app) drawHistory(s scrollList) {
 		a.shiftX = columns.shift(a.scale)
 		a.clip.x, a.clip.w = historyGraphX-7, columns.height+3
 		for i := max(0, first-1); i < last; i++ {
-			a.drawHistoryGraph(i, s.origin()+i*s.stride+s.stride/2, s.stride)
+			a.drawHistoryGraph(i, s.origin()+s.rowTop(i)+s.stride/2, s.rowHeight(i))
 		}
 		a.shiftX = scrollShift{}
 	}
@@ -466,28 +532,9 @@ func (a *app) drawHistory(s scrollList) {
 	a.clip.x, a.clip.w = 0, a.Width-1
 	a.drawScrollbar(s, a.Width, a.drag == "sideScroll" || a.sidebarHover() && track.has(a.mx, a.my))
 	a.full()
-	if columns.limit() > 0 {
+	if a.historyLanes(s) {
 		a.drawHistoryTrack(s, columns)
 	}
-}
-
-// Prefer two complete lines over an ellipsis in the middle of the subject.
-func (a *app) historySubject(x, mid int, subject string, font *face) {
-	room := a.clip.w - x - 6
-	if room <= 0 {
-		return
-	}
-	first, rest := a.commitLine(subject, room, font)
-	if rest == "" {
-		a.label(font, x, mid-4, first, a.fg)
-		return
-	}
-	a.label(font, x, mid-13, first, a.fg)
-	second, tail := a.commitLine(rest, room, font)
-	if tail != "" {
-		second = a.fitLabel(font, second+"…", room, ellipsisEnd)
-	}
-	a.label(font, x, mid+4, second, a.fg)
 }
 
 func (a *app) historyHint(c *historyCommit) {
