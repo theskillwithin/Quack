@@ -188,9 +188,9 @@ func (a *app) sidebarStride() int {
 
 func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 	row := a.searchRow()
-	topBar := row.y + row.h + a.syncHeight()
+	topBar := row.y + row.h + a.syncHeight() + a.searchFilters().h
 	entryH := a.sidebarStride()
-	s := scrollList{header: topBar, pos: &a.TreeRow, stride: entryH, pad: treePad, height: a.contentBottom() - topBar - a.searchOptionHeight(), count: len(a.entries), motion: &a.sideMotion}
+	s := scrollList{header: topBar, pos: &a.TreeRow, stride: entryH, pad: treePad, height: a.contentBottom() - topBar - a.searchFooterHeight(), count: len(a.entries), motion: &a.sideMotion}
 	if view := a.sidebarResults(); view != nil {
 		s.pos = &view.resultRow
 		s.count = len(view.results)

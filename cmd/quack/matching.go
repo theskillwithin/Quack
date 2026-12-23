@@ -187,24 +187,31 @@ func (a *app) toggleSearch(changeCase bool) {
 
 const searchControlsHeight = 29
 
-func (a *app) searchOptionHeight() int {
-	if a.quick || a.options.Folder == "" && (a.search.text == "" || a.contentBottom()-a.barHeight() < 135) {
-		return 0
+func (a *app) searchFilters() box {
+	// Opening the first preview adds a status bar. Keep the results under the pointer.
+	if a.quick || a.options.Folder == "" && (a.search.text == "" || a.h-statusHeight-a.barHeight() < 135) {
+		return box{}
 	}
+	row := a.searchRow()
+	return box{0, row.y + row.h + a.syncHeight(), a.Width - 1, searchControlsHeight}
+}
+
+func (a *app) searchFooterHeight() int {
 	_, detail := a.searchDetail()
-	return searchControlsHeight + detail
+	return detail
 }
 func (a *app) drawSearchOptions() {
-	if a.searchOptionHeight() == 0 {
+	row := a.searchFilters()
+	if row.h == 0 {
 		return
 	}
-	y := a.contentBottom() - searchControlsHeight
+	y := row.y
 	if v, h := a.searchDetail(); h > 0 {
-		a.drawSearchDetail(v, y-h, h)
+		a.drawSearchDetail(v, a.contentBottom()-h, h)
 	}
-	a.clip = box{0, y, a.Width - 1, searchControlsHeight}
+	a.clip = row
 	a.fill(0, y, a.Width-1, searchControlsHeight, a.top)
-	a.fill(0, y, a.Width-1, 1, a.border)
+	a.fill(0, y+row.h-1, a.Width-1, 1, a.border)
 	for i, s := range []string{"Case", "Word"} {
 		c := a.dim
 		b := box{6 + i*54, y + 3, 50, 23}

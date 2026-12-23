@@ -184,7 +184,11 @@ func (v result) excerptParts() (string, string, string) {
 	if v.clipped {
 		before = "…" + before
 	}
-	return before, v.preview[start:end], v.preview[end:]
+	after := v.preview[end:]
+	if v.continues {
+		after += "…"
+	}
+	return before, v.preview[start:end], after
 }
 
 // A fixed-height detail keeps the selected hit in context without moving

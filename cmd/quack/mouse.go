@@ -357,18 +357,20 @@ func (a *app) mouse(e event) {
 	searchRow := a.searchRow()
 	sideTabs := a.sidebarTabs()
 	treeTop := searchRow.y + searchRow.h
-	if e.kind == evDown && e.button == 1 && e.x < a.Width && e.y >= a.contentBottom()-a.searchOptionHeight() && e.y < a.contentBottom() && !a.popupOpen() && !a.confirming() {
-		if e.y < a.contentBottom()-searchControlsHeight {
+	if e.kind == evDown && e.button == 1 && e.x < a.Width-splitGrab && !a.popupOpen() && !a.confirming() {
+		if a.searchFilters().has(e.x, e.y) {
+			if e.x >= 6 && e.x < 110 {
+				a.toggleSearch(e.x < 58)
+			}
+			a.focus = "search"
+			return
+		}
+		if e.y >= a.contentBottom()-a.searchFooterHeight() && e.y < a.contentBottom() {
 			if a.sidebarResults() == &a.resultList {
 				a.jump(a.resultSelect)
 			}
 			return
 		}
-		if e.x < 122 {
-			a.toggleSearch(e.x < 56)
-		}
-		a.focus = "search"
-		return
 	}
 	if e.kind == evDown && !sideTabs.has(e.x, e.y) && (!searchRow.has(e.x, e.y) || e.x >= a.Width-splitGrab) {
 		// Dismissing a popup can restore the previously focused search field.

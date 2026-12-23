@@ -53,6 +53,9 @@ func (a *app) findBarHeight() int {
 func (a *app) findBar(h, field int) dialogLayout {
 	x, y := a.Width, a.contentBottom()-h
 	l := dialogLayout{panel: box{x, y, a.w - x, h}}
+	// Keep the count and actions near the query on wide displays.
+	margin := max(0, (l.panel.w-920)/2)
+	x += margin
 	mid := y + 8 + field/2
 	// The query and its two navigation buttons share the replacement
 	// field's width. Keep the options aligned with the editing actions.
@@ -61,11 +64,11 @@ func (a *app) findBar(h, field int) dialogLayout {
 	if l.panel.w < 680 {
 		button, l.count = 96, 96
 	}
-	second := a.w - 49 - button
+	second := a.w - margin - 49 - button
 	first := second - 6 - button
 	edge := first - 12
 	start, end := x+44, edge-74
-	l.parts[dismissPanel] = box{a.w - 37, mid - 15, 28, 30}
+	l.parts[dismissPanel] = box{a.w - margin - 37, mid - 15, 28, 30}
 	l.parts[caseOption] = box{first, mid - 14, button, 28}
 	l.parts[wordOption] = box{second, mid - 14, button, 28}
 	if a.finder.selection {
@@ -512,7 +515,7 @@ func (a *app) findPanel(l dialogLayout) {
 	}
 	hint := "Find in file"
 	if a.finder.selection {
-		a.note(l.panel.x+13, l.parts[queryField].y+l.parts[queryField].h/2+4, "Selection", a.blue)
+		a.note(l.parts[queryField].x-74, l.parts[queryField].y+l.parts[queryField].h/2+4, "Selection", a.blue)
 		hint = "Find"
 	} else if a.finder.hex {
 		a.note(l.panel.x+11, l.parts[queryField].y+l.parts[queryField].h/2+4, "HEX", a.blue)

@@ -6,6 +6,23 @@ import (
 	"unicode"
 )
 
+func TestSearchPreviewEnd(t *testing.T) {
+	// The preview buffer cuts off a word before the sidebar runs out of room.
+	for _, tc := range []struct{ tail, want string }{
+		{"discovery continues", "…"},
+		{"discover", " discover"},
+		{"discover   \nmore", " discover"},
+		{"discover 👨‍👩‍👧‍👦", " discover…"},
+	} {
+		line := "hit " + strings.Repeat("a", excerptSize-len("hit  discover"))
+		r := matchExcerpt([]byte(line+" "+tc.tail), 0, len("hit"))
+		before, hit, after := r.excerptParts()
+		if before != "" || hit != "hit" || after != line[3:]+tc.want {
+			t.Errorf("tail %q: got %q %q %q", tc.tail, before, hit, after)
+		}
+	}
+}
+
 func TestSearchLinePosition(t *testing.T) {
 	v := resultList{results: []result{
 		{group: true, path: "first.go"},
