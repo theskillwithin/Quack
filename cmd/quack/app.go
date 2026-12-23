@@ -77,6 +77,7 @@ type app struct {
 	dialogPressed, closeFocus  dialogPart
 	findBottom                 bool
 	tabRow                     tabStrip
+	guest                      box // tab for a file shown from a commit or the index
 	fitWidth                   int // window width the default sidebar last fitted
 	status                     statusBar
 	git                        gitTracker

@@ -150,7 +150,7 @@ func TestFileHistoryArrowPreviews(t *testing.T) {
 		t.Fatal("expected side by side by default")
 	}
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	b := a.revisionToggle()
+	b := a.diffViewBox(gutterView)
 	a.mouse(event{kind: evDown, button: 1, x: b.x + 5, y: b.y + 5})
 	press(a, "Up", 0)
 	p := check(0)

@@ -20,16 +20,13 @@ type revisionAlignment struct {
 // Whether the row holds a line instead of padding for the other version.
 func (g lineGaps) has(row int) bool { return g.view(g.source(row)) == row }
 
-// Two narrow panes break most lines. Share the full width until each
-// pane fits a readable line, and measure without the minimap so showing
-// it can't switch the layout back.
+// Measure without the minimap so showing it can't switch the layout back.
 func (a *app) fitRevision() {
 	p := a.revision
 	if p == nil || p.old == nil || a.cw == 0 {
 		return
 	}
-	space := (a.w - a.Width - scrollW) / 2
-	if stacked := p.split && space-a.revisionGutter(p) < splitMinColumns*a.cw; stacked != p.stacked {
+	if stacked := p.split && a.wantsUnified(p); stacked != p.stacked {
 		pos := p.draftPosition()
 		p.align(stacked)
 		p.showDraft(pos)

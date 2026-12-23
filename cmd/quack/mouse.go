@@ -548,7 +548,7 @@ func (a *app) mouse(e event) {
 		case y < topBar && a.strip.hit(x, y) != noButton:
 			icon = cursorHand
 		case y < topBar:
-			if _, ok := a.tabAt(x, y); ok {
+			if _, ok := a.tabAt(x, y); ok || a.guest.has(x, y) {
 				icon = cursorHand
 			}
 		}
@@ -738,6 +738,13 @@ func (a *app) mouse(e event) {
 			return
 		}
 		item := a.entries[i]
+		if e.button == 1 && a.canStageRow(item) && a.stageBox(s, i-p.first).has(x, y) {
+			// The row moves away at once. Don't stage whatever replaces it.
+			if !doubleClick {
+				a.startStage(&stageRequest{status: a.git.gitStatus, item: item})
+			}
+			return
+		}
 		a.openEntry(i)
 		if doubleClick && !item.dir && !item.staged && a.review == nil && a.activeName() == item.name {
 			a.keepPreview()
@@ -747,6 +754,10 @@ func (a *app) mouse(e event) {
 		return
 	}
 	if y < topBar {
+		if a.guest.has(x, y) {
+			a.guestPress(e)
+			return
+		}
 		if e.button == 3 && button == noButton {
 			a.openTabMenu(x, y)
 			return
@@ -784,9 +795,9 @@ func (a *app) mouse(e event) {
 		}
 	}
 	if a.workBar() && y < topBar+revisionBar && x >= a.Width {
-		if e.button == 1 && a.revisionToggle().has(x, y) {
+		if view, ok := a.diffViewAt(x, y); ok && view != gutterView && e.button == 1 {
 			a.closeHunk()
-			a.setGitGutter(false)
+			a.setDiffView(view)
 		}
 		if e.button == 1 && a.revisionClose().has(x, y) {
 			a.closeGitView()

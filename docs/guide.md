@@ -479,7 +479,7 @@ Hover over a commit, then move over its subject, author or hash in the tooltip t
 
 When a path in view runs past the graph's edge, a scrollbar appears below the list. Drag it, swipe sideways or use **Shift+wheel**. Only the graph moves. The range beside the scrollbar shows the visible columns, with **+** if later pages could add more. With the graph focused, **←** and **→** pan one column at a time. **↑** and **↓** bring the selected commit's dot into view.
 
-Click a commit message, hash or branch label to **inspect** the commit. **Enter** inspects the selected row. Double-clicking also leaves your branch and files in place. The sidebar shows the full message, author, date and changed files. Right-click a commit and choose **Copy Commit ID** to copy its full hash.
+Click a commit message, hash or branch label to **inspect** the commit. **Enter** inspects the selected row. Double-clicking also leaves your branch and files in place. The commit's file opens in a tab of its own after your open files. Close it to return to them. The sidebar shows the full message, author, date and changed files. Right-click a commit and choose **Copy Commit ID** to copy its full hash.
 
 - Use **↑** and **↓** to preview a changed file, then **Enter** to focus its diff. **F7** moves to the next change and **F8** to the next file in this comparison. Add **Shift** to go backwards.
 - Both panes are read-only. The left shows the parent and the right shows the selected commit. The first commit has an empty left pane. For a merge, use **Parent 1** above the message to choose another parent.
@@ -533,15 +533,15 @@ History stays open after a switch. Click the branch name or detached HEAD in the
 
 Right-click a file in the local file tree and choose **Git history**. The sidebar lists the commits that changed that file on the current branch, following renames Git detects. Use **↑** and **↓** to preview each revision or click anywhere on a commit, including its hash. Press **Enter** to move focus into the preview. Your branch stays checked out.
 
-Git comparisons open **Side by side** by default. In file history, the selected revision is read-only on the left and your editable draft is on the right. You can select text, **Find** and **Copy** in either pane. The panes scroll together and differences update as you type. Switching revisions keeps you near the same code. Use **F7** and **Shift+F7** to move between changes. Press **Esc** to return to the file tree.
+Git comparisons open in one of three views. Pick **Unified**, **Split** or **Gutter** in the bar above the text. In file history, the selected revision is read-only and your editable draft sits beside or below it. You can select text, **Find** and **Copy** in either version. The panes scroll together and differences update as you type. Switching revisions keeps you near the same code. Use **F7** and **Shift+F7** to move between changes. Press **Esc** to return to the file tree.
 
-When there isn't room for about 48 characters on each side, **Side by side** stacks the two versions in one column. Removed lines are marked **−** and sit above their replacements, marked **+**. The gutter shows the old line number, then the new one. Editing, selecting, staging and restoring work the same way. Widen the window or narrow the sidebar to bring back two panes.
+**Split** shows one version in each pane. **Unified** stacks them in one column. Removed lines are marked **−** and sit above their replacements, marked **+**. The gutter shows the old line number, then the new one. Editing, selecting, staging and restoring work the same way. Until you choose, Quack uses **Split** when each pane fits about 48 characters and **Unified** otherwise.
 
 To compare two historical versions, right-click one revision and choose **Select for Comparison**, then right-click another and choose **Compare with Selected**. Both versions are read-only. Quack shows both paths if the file moved.
 
-Quack remembers your last choice of **Side by side** or **Gutter view** across Git comparisons and restarts. The normal editor keeps its usual change markers. In file history's **Gutter view**, click a marker to see the corresponding lines from your draft.
+Quack remembers your choice across Git comparisons and restarts. Picking the view the window would use anyway makes it automatic again. The normal editor keeps its usual change markers. In file history's **Gutter** view, click a marker to see the corresponding lines from your draft.
 
-The minimap on the right marks changes across the file. In **Gutter view** it includes expanded changes. In **Side by side** it shows both versions in aligned columns. Click or drag the minimap to scroll without moving the caret or losing focus in the history list.
+The minimap on the right marks changes across the file. In **Gutter** it includes expanded changes. In **Split** it shows both versions in aligned columns. Click or drag the minimap to scroll without moving the caret or losing focus in the history list.
 
 - **Restore This Change** replaces one block in the draft. Click it in the expanded change or right-click a gutter marker. Undo works immediately. Save when ready.
 - **Restore File to This Revision** is in the commit's right-click menu. Confirm **Restore and Save** to replace the entire file at its current path and save immediately. **Undo** brings back your previous draft. Save again to put that draft on disk.
@@ -609,17 +609,17 @@ After closing the editor, reopen the same project and use the sidebar to resume.
 
 A partly staged file appears in both sections. For example, if the last commit has `height=100`, the staging area has `height=120` and your draft has `height=140`, the two entries show different comparisons.
 
-| Section | Left | Right | Click a change marker in Side by side |
+| Section | Left | Right | Click a change marker in Unified or Split |
 | --- | --- | --- | --- |
 | **UNSTAGED** | Staged version, `120` | Editable draft, `140` | **Stage This Change** includes the full replacement. **Restore This Change** puts `120` back in the draft. Undo returns it to `140`. |
 | **STAGED** | Last commit, `100` | Staged version, `120` | **Unstage This Change** returns the staged value to `100`. Both panes are read-only and the draft stays at `140`. |
 
-- Right-click a file in the sidebar and choose **Stage File** or **Unstage File**. Use these actions for binary files or files beyond the text preview limits.
+- Point at a file in the sidebar and click **+** to stage it or **−** to unstage it. The selected file always shows its button. You can also right-click and choose **Stage File** or **Unstage File**. Use these actions for binary files or files beyond the text preview limits.
 - Select changed lines and right-click **Stage Selection** or **Unstage Selection**. **Ctrl+click** combines separate red and green lines across the panes. For a replacement, include both the old lines to remove and the new lines to add. Selecting only a green line keeps the old text.
 - If the file has unsaved edits, Quack asks before saving the whole file. Only the chosen changes enter the staging area. Restoring a block edits the draft without saving or staging it.
-- In **Gutter view**, click a marker in the working file to see removed lines. Drag over the red lines to select individual deletions, or right-click a deletion marker and choose **Stage Deletion**.
+- In **Gutter**, click a marker in the working file to see removed lines. Drag over the red lines to select individual deletions, or right-click a deletion marker and choose **Stage Deletion**.
 
-Type a message at the bottom of the tree. **Enter** adds a line. Click the **✓** button or press **Ctrl+Enter** in the message field to commit the staged changes. If Git rejects the commit, the message stays in the field. If a hook or filter takes longer than two seconds, the button becomes a red **×** that cancels the running commit or staging operation. A commit that Git has already created stays.
+Type a message at the bottom of the tree. **Enter** adds a line. Click **Commit** or press **Ctrl+Enter** in the message field to commit the staged changes. If Git rejects the commit, the message stays in the field. If a hook or filter takes longer than two seconds, the button becomes a red **×** that cancels the running commit or staging operation. A commit that Git has already created stays.
 
 ## Git changes in the gutter
 
