@@ -42,7 +42,8 @@ func (a *app) wrapGrid() *wrapLayout {
 	pane := func(side int, d *document, width int) {
 		kind, _ := d.languageFor(a.paneName(d))
 		k.roots[side] = d.root
-		k.rules[side] = wrapRules{max(1, (width-a.documentGutter(d)-2)/max(1, a.cw)), d.indent.size(), kind != plainCode && kind != markdown}
+		cols := max(1, (width-a.documentGutter(d)-2)/max(1, a.cw))
+		k.rules[side] = wrapRules{cols: cols, tab: d.indent.size(), code: kind != plainCode && kind != markdown, compact: k.split && cols < splitMinColumns}
 	}
 	if p := a.revision; p != nil {
 		ref = &p.wrap

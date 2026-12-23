@@ -13,8 +13,8 @@ const wrapStride = 128
 const wrapChunk = 64 << 10
 
 type wrapRules struct {
-	cols, tab int
-	code      bool
+	cols, tab     int
+	code, compact bool
 }
 
 func (r wrapRules) continuation(b []byte) int {
@@ -24,6 +24,11 @@ func (r wrapRules) continuation(b []byte) int {
 	// Even a file made entirely of tabs has to make forward progress.
 	cap := r.cols / 2
 	n := r.tab
+	// Align compact continuations with their statement instead of
+	// adding a hanging tab. Keep one tab for top-level statements.
+	if r.compact {
+		n = 0
+	}
 	for _, c := range b {
 		if n >= cap {
 			return cap
@@ -34,7 +39,7 @@ func (r wrapRules) continuation(b []byte) int {
 		case '\t':
 			n += r.tab
 		default:
-			return n
+			return min(cap, max(r.tab, n))
 		}
 	}
 	return min(n, cap)
