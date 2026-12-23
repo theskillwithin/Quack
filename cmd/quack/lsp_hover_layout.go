@@ -97,7 +97,7 @@ func (a *app) measureHover(c *hoverCard) []hoverLine {
 			end += start
 		}
 		var cells []hoverCell
-		var tokenEnd int
+		var tokenEnd, pen int
 		color := a.fg
 		for at := start; at < end; {
 			if at >= run.End {
@@ -131,8 +131,11 @@ func (a *app) measureHover(c *hoverCard) []hoverLine {
 					color = a.dim
 				}
 			}
-			n, w := a.labelUnit(a.hoverFace(run.Style), c.text[at:end])
+			n, exact := a.labelUnit(a.hoverFace(run.Style), c.text[at:end])
 			at += n
+			// Whole cells that add up to the exact width of the line.
+			w := (pen+exact+32)/64 - (pen+32)/64
+			pen += exact
 			cells = append(cells, hoverCell{at, w, run.Style, color, run.URL})
 			// A single generated signature can be many megabytes long.
 			remaining--

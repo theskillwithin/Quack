@@ -415,8 +415,9 @@ func (a *app) drawInspector(v *commitInspector, s scrollList) {
 // Wrap at word boundaries, falling back to whole display units for long tokens.
 func (a *app) commitLine(line string, room int, face *face) (string, string) {
 	space := -1
+	room *= 64
 	for i := 0; i < len(line); {
-		n, w := nextUnit(line[i:]), a.cw
+		n, w := nextUnit(line[i:]), a.cw*64
 		if a.win != nil {
 			n, w = a.labelUnit(face, line[i:])
 		}

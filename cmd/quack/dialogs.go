@@ -33,6 +33,7 @@ const (
 type dialogLayout struct {
 	panel box
 	parts [partCount]box
+	count int // room for the match count at the end of the query
 }
 
 // Reserve space below the document when the controls and a useful query
@@ -53,12 +54,15 @@ func (a *app) findBar(h, field int) dialogLayout {
 	x, y := a.Width, a.contentBottom()-h
 	l := dialogLayout{panel: box{x, y, a.w - x, h}}
 	mid := y + 8 + field/2
-	start, end := x+44, a.w-488
+	// Both rows end where the options and the Replace buttons begin.
+	edge := a.w - 279
+	start, end := x+44, edge-68
+	l.count = 110
 	l.parts[dismissPanel] = box{a.w - 37, mid - 15, 28, 30}
 	l.parts[caseOption] = box{a.w - 267, mid - 14, 106, 28}
 	l.parts[wordOption] = box{a.w - 155, mid - 14, 106, 28}
 	if a.finder.selection {
-		start, end = x+94, a.w-420
+		start, end = x+94, edge
 	} else {
 		if a.doc().readOnly {
 			start = x + 12
@@ -72,11 +76,10 @@ func (a *app) findBar(h, field int) dialogLayout {
 	if a.dialog == "replace" {
 		y += field + 14
 		if !a.finder.selection {
-			l.parts[replaceOne] = box{end + 6, y + (field-34)/2, 106, 34}
+			l.parts[replaceOne] = box{a.w - 267, y + (field-34)/2, 106, 34}
 		}
-		// Replace all keeps its place so the pointer can stay on it.
-		l.parts[replaceEvery] = box{end + 118, y + (field-34)/2, 106, 34}
-		l.parts[replaceField] = box{start, y, end - start, field}
+		l.parts[replaceEvery] = box{a.w - 155, y + (field-34)/2, 106, 34}
+		l.parts[replaceField] = box{start, y, edge - start, field}
 	}
 	return l
 }
@@ -202,6 +205,9 @@ func (l *dialogLayout) textBox(id dialogPart) box {
 	pad := 10
 	if id == queryField && l.parts[toggleReplace].w > 0 && b.w >= 152 {
 		pad = 32
+	}
+	if id == queryField {
+		b.w -= l.count
 	}
 	return box{b.x + pad, b.y + 2, b.w - pad - 9, b.h - 4}
 }
@@ -378,9 +384,6 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 		fg = a.muted
 	} else {
 		a.buttonFace(b, 6, bg, over && a.dialogPressed == id)
-		if (id == caseOption || id == wordOption) && fg == a.blue {
-			a.fill(b.x+9, b.y+b.h-3, b.w-18, 2, a.blue)
-		}
 	}
 	a.label(font, b.x+(b.w-a.width(font, label))/2, b.y+b.h/2+5, label, fg)
 }
@@ -460,12 +463,8 @@ func (a *app) findPanel(l dialogLayout) {
 	if l.parts[caseOption].w != 0 {
 		a.dialogButton(caseOption, l.parts[caseOption], "Match case")
 		a.dialogButton(wordOption, l.parts[wordOption], "Whole word")
-		label := a.matchSummary().label
-		if docked {
-			b := l.parts[caseOption]
-			label = a.fitLabel(&a.small, label, 139, ellipsisEnd)
-			a.note(b.x-10-a.width(&a.small, label), b.y+b.h/2+4, label, a.dim)
-		} else {
+		if !docked {
+			label := a.matchSummary().label
 			x := l.panel.x + l.panel.w - 14 - a.width(&a.ui, label)
 			if b := l.parts[wordOption]; x > b.x+b.w+8 {
 				a.text(x, b.y+b.h/2+5, label, a.dim)
@@ -483,6 +482,11 @@ func (a *app) findPanel(l dialogLayout) {
 		hint = "Find text in file"
 	}
 	a.dialogField(l, queryField, hint)
+	if l.count > 0 {
+		b := l.parts[queryField]
+		label := a.fitLabel(&a.small, a.matchSummary().label, l.count-14, ellipsisEnd)
+		a.note(b.x+b.w-12-a.width(&a.small, label), b.y+b.h/2+4, label, a.dim)
+	}
 	toggle := iconRight
 	if a.dialog == "replace" {
 		toggle = iconDown
@@ -518,7 +522,7 @@ func (p *painter) fitLabel(f *face, name string, width int, at ellipsisPosition)
 	if p.width(f, name) <= width {
 		return name
 	}
-	width -= p.width(f, "…")
+	width = width*64 - p.exactWidth(f, "…")
 	if width < 0 {
 		return ""
 	}
