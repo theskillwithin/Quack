@@ -18,7 +18,7 @@ func TestGitWorkingActions(t *testing.T) {
 	run("add", ".")
 	write("130\nkeep\nother")
 	a := historyApp(t, root)
-	a.h = 550
+	a.w, a.h = 1500, 550 // Two full panes.
 	a.open(name)
 	d := a.doc()
 	d.apply([]change{{0, 3, "140\nmore"}}, false)
@@ -89,7 +89,7 @@ func TestGitPickBothPanes(t *testing.T) {
 	run("add", ".")
 	write("130\r\nkeep\r\nunstaged")
 	a := historyApp(t, root)
-	a.h = 550
+	a.w, a.h = 1500, 550
 	a.open(name)
 	d := a.doc()
 	d.apply([]change{{0, 3, "140"}}, false)

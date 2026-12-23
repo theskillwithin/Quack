@@ -1,0 +1,171 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func stackedApp() (*app, *revisionPreview) {
+	a := scrollApp()
+	a.win, a.palette, a.h, a.focus = &window{}, &themes[0], 700, "code"
+	d := a.doc()
+	d.root = tiny("start\ncommon\nnew\nmore\nanchor\nadded\nend")
+	d.saved = d.root
+	old := &document{root: tiny("start\nremoved\ncommon\nold\nanchor\nend"), readOnly: true, carets: []cursor{point(0)}}
+	p := &revisionPreview{draft: d, snapshot: d.root, split: true, right: true, leftTitle: "Staged · file", rightTitle: "Current draft"}
+	a.revision = p
+	p.install(revisionResult{old: old, hunks: []gitHunk{
+		{old: 1, line: 1, removed: 1},
+		{old: 3, line: 2, removed: 1, added: 2},
+		{old: 5, line: 5, added: 1},
+	}})
+	a.bindEditor()
+	return a, p
+}
+
+func TestStackedRows(t *testing.T) {
+	a, p := stackedApp()
+	if !p.stacked || a.handlers != &wrappedEditor || p.rowCount() != 9 {
+		t.Fatal("narrow comparison kept two panes", p.stacked, p.rowCount())
+	}
+	// start, -removed, common, -old, +new, +more, anchor, +added, end
+	draft := []bool{true, false, true, false, true, true, true, true, true}
+	change := []int{-1, 0, -1, 1, 1, 1, -1, 2, -1}
+	for row := range draft {
+		if p.rightRows.has(row) != draft[row] {
+			t.Fatal("wrong version at row", row)
+		}
+		h := p.hunkAt(row)
+		if (h == nil) != (change[row] < 0) || h != nil && h != &p.hunks[change[row]] {
+			t.Fatal("wrong change at row", row, h)
+		}
+		for _, p.right = range []bool{false, true} {
+			shown := 0
+			for _, side := range []bool{false, true} {
+				if p.gaps(side).has(row) && !p.hides(side, row) {
+					shown++
+				}
+			}
+			if shown != 1 {
+				t.Fatal("row drawn", shown, "times", row, p.right)
+			}
+		}
+	}
+	if got := p.title(); got != "Staged → Current draft · file" {
+		t.Fatal(got)
+	}
+	var marks mapMarks
+	marks.update(&a.changes, p, p.rowCount(), nil)
+	if want := []mapMark{{1, 2, 3}, {3, 6, 2}, {7, 8, 1}}; len(marks.runs) != 3 || marks.runs[0] != want[0] || marks.runs[1] != want[1] || marks.runs[2] != want[2] {
+		t.Fatal("scrollbar marks", marks.runs)
+	}
+}
+
+func TestStackedResize(t *testing.T) {
+	a, p := stackedApp()
+	narrow := a.w
+	rows := p.revisionAlignment
+	a.bindEditor()
+	if p.revisionAlignment != rows {
+		t.Fatal("rebuilt an unchanged layout")
+	}
+	for line := 0; line < p.draft.root.lines(); line++ {
+		p.row = position(p.rightRows.view(line)) + .5
+		a.w = 1500
+		a.bindEditor()
+		if p.stacked || a.handlers != nil || p.rightRows.source(int(p.row)) != line {
+			t.Fatal("wide window", p.stacked, p.row, line)
+		}
+		a.w = narrow
+		a.bindEditor()
+		if !p.stacked || p.rightRows.source(int(p.row)) != line {
+			t.Fatal("lost the line being read", p.row, line)
+		}
+	}
+	// Showing the minimap can't undo the choice that made room for it.
+	for a.w = 700; a.w < 1800; a.w++ {
+		a.bindEditor()
+		rows := p.revisionAlignment
+		if a.bindEditor(); p.revisionAlignment != rows {
+			t.Fatal("layout flickered between one and two panes", a.w)
+		}
+		if p.stacked && a.mapWidth() > 0 {
+			t.Fatal("overview took space from one column", a.w)
+		}
+		if edge, right := a.revisionPane(true); !p.stacked && (right-edge-a.documentGutter(p.draft))/a.cw < splitMinColumns-2 {
+			t.Fatal("cramped pane", a.w, right-edge)
+		}
+	}
+}
+
+func TestStackedClicks(t *testing.T) {
+	a, p := stackedApp()
+	y := func(row int) int {
+		return a.editorList().origin() + a.visualRow(row)*a.lh + a.lh/2
+	}
+	x := a.Width + a.documentGutter(p.draft)
+	for row, want := range []struct {
+		right bool
+		line  int
+	}{{true, 0}, {false, 1}, {true, 1}, {false, 3}, {true, 2}, {true, 3}, {true, 4}, {true, 5}, {true, 6}} {
+		a.mouse(event{kind: evDown, button: 1, x: x + 1, y: y(row)})
+		a.mouse(event{kind: evUp, button: 1, x: x + 1, y: y(row)})
+		d := a.doc()
+		if p.right != want.right || d.root.prefix(d.main().Head).lines != want.line {
+			t.Fatal("row", row, "focused", p.right, d.root.prefix(d.main().Head).lines)
+		}
+	}
+	// The marker belongs to its change on both halves of a replacement.
+	for _, row := range []int{3, 5} {
+		if h, _ := a.revisionHit(x-p.markInset(), y(row)); h != &p.hunks[1] {
+			t.Fatal("marker missed its change", row, h)
+		}
+	}
+	// Typing goes to the draft, never the removed text.
+	a.mouse(event{kind: evDown, button: 1, x: x + 1, y: y(3)})
+	a.mouse(event{kind: evUp, button: 1, x: x + 1, y: y(3)})
+	was := [2]*tree{p.old.root, p.draft.root}
+	a.typed("X")
+	if was != [2]*tree{p.old.root, p.draft.root} {
+		t.Fatal("edited removed text")
+	}
+	a.mouse(event{kind: evDown, button: 1, x: x + 1, y: y(4)})
+	a.mouse(event{kind: evUp, button: 1, x: x + 1, y: y(4)})
+	a.typed("X")
+	if line := p.draft.root; string(line.read(line.start(2), line.end(2))) != "Xnew" {
+		t.Fatal("missed the added line", contents(line))
+	}
+}
+
+func TestStackedStaging(t *testing.T) {
+	root, run := gitFixture(t)
+	name := "values.txt"
+	write := func(s string) { must(t, os.WriteFile(filepath.Join(root, name), []byte(s), 0644)) }
+	write("100\nkeep\nend\n")
+	run("add", ".")
+	run("commit", "-qm", "base")
+	write("120\nkeep\nstaged\n")
+	run("add", ".")
+	a := historyApp(t, root)
+	a.h = 550
+	a.toggleGitView()
+	a.openReview(entry{name: name, staged: true})
+	waitReview(t, a)
+	a.bindEditor()
+	p := a.revision
+	if p == nil || !p.stacked || len(p.hunks) != 2 {
+		t.Fatal("missing stacked preview")
+	}
+	y := func(row int) int { return a.editorList().origin() + a.visualRow(row)*a.lh + 3 }
+	for _, row := range []int{0, 1} {
+		a.revisionPress(event{button: 1, ctrl: true, x: a.Width + 90, y: y(row)})
+	}
+	a.revisionPress(event{button: 3, x: a.Width + 90, y: y(1)})
+	if m := a.treeMenu; m == nil || m.action(0).label != "Unstage Selection" || !m.git.selection.added[0] || !m.git.selection.removed[0] {
+		t.Fatal("missing combined selection")
+	}
+	a.chooseTreeAction(0)
+	waitGitAction(t, a)
+	gitText(t, root, ":"+name, "100\nkeep\nstaged\n")
+}

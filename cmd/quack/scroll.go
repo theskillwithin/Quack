@@ -162,7 +162,13 @@ func (a *app) documentColumns(d *document, space int) scrollList {
 	if h := a.changes.open; h != nil && h.removed > 0 {
 		width = max(width, a.changes.before.widestLine(d.indent.size()))
 	}
-	return scrollList{pos: &d.col, stride: a.cw, height: space, count: width + 3, motion: &a.horizontal}
+	pos := &d.col
+	if p := a.revision; p != nil && p.old != nil && p.split && p.stacked {
+		// One pane scrolls sideways as a whole.
+		pos = &p.draft.col
+		width = max(p.old.root.widestLine(p.old.indent.size()), p.draft.root.widestLine(p.draft.indent.size()))
+	}
+	return scrollList{pos: pos, stride: a.cw, height: space, count: width + 3, motion: &a.horizontal}
 }
 
 // File navigation uses one ordered slice. Each Git tree scrolls just its
@@ -856,10 +862,12 @@ func (a *app) scrollAt(e event, now time.Time) {
 			s = a.editorColumns()
 			if p := a.revision; p != nil && p.split {
 				d = p.old
-				if e.x >= a.revisionDivider() {
+				side := a.revisionSide(e.x, e.y)
+				if side {
 					d = p.draft
 				}
-				s = a.documentColumns(d, a.revisionDivider()-a.Width-a.documentGutter(d))
+				edge, right := a.revisionPane(side)
+				s = a.documentColumns(d, right-edge-a.documentGutter(d))
 			}
 		}
 	}
