@@ -449,3 +449,34 @@ func TestMinimapRevisionScroll(t *testing.T) {
 		t.Fatal("disabled minimap reserved space")
 	}
 }
+
+func TestNarrowSplitChangeMarkers(t *testing.T) {
+	a := scrollApp()
+	a.scale, a.palette = 1, &themes[0]
+	a.full()
+	d := a.doc()
+	last := d.root.lines() - 1
+	p := &revisionPreview{draft: d, snapshot: d.root}
+	p.install(revisionResult{old: &document{root: d.root, readOnly: true}, hunks: []gitHunk{
+		{old: 0, line: 0, removed: 1, added: 1},
+		{old: last, line: last, removed: 1, added: 1},
+	}})
+	p.split, a.revision = true, p
+	for _, past := range []bool{false, true} {
+		a.prefs.ScrollPastEnd = past
+		s := a.editorList()
+		if s.minimap {
+			t.Fatal("expected a narrow diff")
+		}
+		a.list = nil
+		a.drawSplitMarks(s, p)
+		if len(a.list) != 2 {
+			t.Fatal("missing change markers", a.list)
+		}
+		first, final := a.list[0], a.list[1]
+		bottom, thumb := s.thumbAt(s.limit())
+		if int(first.y) != s.top()+s.arrowHeight() || int(final.y) < bottom-2 || int(final.y+final.h) > bottom+thumb || int(final.x) < a.editorRight() {
+			t.Fatal("markers must stay inside the scrollbar track", first, final)
+		}
+	}
+}

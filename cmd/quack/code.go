@@ -387,6 +387,9 @@ func (a *app) finishEditor(s scrollList) {
 	} else {
 		active := a.editorRegion(a.mx, a.my) == editorScrollbar || a.drag == "scroll"
 		a.drawScrollbar(s, a.w, active)
+		if p := a.revision; p != nil && p.split && a.prefs.Minimap {
+			a.drawSplitMarks(s, p)
+		}
 	}
 }
 
