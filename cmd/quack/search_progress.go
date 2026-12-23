@@ -10,9 +10,8 @@ type resultList struct {
 	resultSelect int
 	resultRow    position
 	quickResults bool
-	quickQuery   string
+	resultQuery  string
 	matchCount   int
-	resultMatch  matcher
 	searchInfo   string
 }
 
@@ -32,7 +31,7 @@ func (a *app) sidebarScrollbar(s scrollList) scrollList {
 
 // A completed query with no matches is still a view worth keeping.
 func (r *resultList) hasView() bool {
-	return r.quickResults || r.resultMatch.query != ""
+	return r.quickResults || r.resultQuery != ""
 }
 
 func (a *app) searchBusy() bool {
@@ -59,7 +58,7 @@ func (a *app) sidebarResults() *resultList {
 }
 
 // Switch on the first hit, or on completion for an empty search. Keep
-// the matcher with the rows so the next keystroke doesn't recolor them.
+// the query with the rows so the next keystroke doesn't recolor them.
 func (a *app) showCurrentResults() {
 	if a.sideMotion.pos == &a.previousResults.resultRow {
 		a.sideMotion = wheelMotion{}
@@ -67,9 +66,9 @@ func (a *app) showCurrentResults() {
 	a.previousResults = resultList{}
 	a.quickResults = a.quick
 	if a.quick {
-		a.quickQuery = strings.ToLower(quickPattern(a.search.text))
+		a.resultQuery = strings.ToLower(quickPattern(a.search.text))
 	} else {
-		a.resultMatch = a.textMatcher(a.search.text)
+		a.resultQuery = a.search.text
 	}
 }
 

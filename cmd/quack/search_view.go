@@ -22,11 +22,7 @@ func (a *app) drawSearchResult(view *resultList, i, mid int) {
 			left = max(43, width+18)
 			a.note(left-11-width, mid+4, number, a.dim)
 		}
-		preview := v.preview
-		if v.clipped {
-			preview = "…" + preview
-		}
-		a.drawExcerpt(view.resultMatch, preview, left, mid+5, right)
+		a.drawExcerpt(v, left, mid+5, right)
 		return
 	}
 
@@ -59,8 +55,8 @@ func (a *app) drawSearchResult(view *resultList, i, mid int) {
 		}
 		a.note(right-a.width(&a.small, dir), mid+4, dir, a.dim)
 	}
-	if view.quickResults && view.quickQuery != "" && subsequence(strings.ToLower(name), view.quickQuery) {
-		a.drawQuickName(name, view.quickQuery, left, baseline, color)
+	if view.quickResults && view.resultQuery != "" && subsequence(strings.ToLower(name), view.resultQuery) {
+		a.drawQuickName(name, view.resultQuery, left, baseline, color)
 	} else {
 		a.label(&a.files, left, baseline, name, color)
 	}
@@ -84,22 +80,12 @@ func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) 
 }
 
 // Keep the hit in view, sharing any spare space between its two sides.
-func (p *painter) drawExcerpt(m matcher, text string, x, baseline, right int) {
-	start, end := m.next([]byte(text), 0)
-	if start < 0 {
-		start, end = 0, 0
-	}
-	hit := p.fitName(&p.ui, text[start:end], right-x)
+func (p *painter) drawExcerpt(v result, x, baseline, right int) {
+	before, hit, after := v.excerptParts()
+	hit = p.fitName(&p.ui, hit, right-x)
 	room := right - x - p.width(&p.ui, hit)
-	before, after := text[:start], text[end:]
 	left := max(room/2, room-p.width(&p.ui, after))
-	before = p.fitLabel(&p.ui, before, left, ellipsisStart)
-	// Spend a few spare characters on complete words at a clipped edge.
-	if strings.HasPrefix(before, "…") {
-		if word := strings.IndexByte(before, ' '); word >= 0 && word <= len("…")+6 {
-			before = "…" + before[word:]
-		}
-	}
+	before = p.excerptPrefix(before, left)
 	x = p.label(&p.ui, x, baseline, before, p.dim)
 	x = p.label(&p.ui, x, baseline, hit, p.gold)
 	after = p.fitLabel(&p.ui, after, right-x, ellipsisEnd)
@@ -109,4 +95,64 @@ func (p *painter) drawExcerpt(m matcher, text string, x, baseline, right int) {
 		}
 	}
 	p.label(&p.ui, x, baseline, after, p.dim)
+}
+
+func (p *painter) excerptPrefix(before string, left int) string {
+	before = p.fitLabel(&p.ui, before, left, ellipsisStart)
+	// Spend a few spare characters on complete words at a clipped edge.
+	if strings.HasPrefix(before, "…") {
+		if word := strings.IndexByte(before, ' '); word >= 0 && word <= len("…")+6 {
+			before = "…" + before[word:]
+		}
+	}
+	return before
+}
+
+func (v result) excerptParts() (string, string, string) {
+	start := v.previewAt
+	end := start + clamp(v.length, 0, len(v.preview)-start)
+	before := v.preview[:start]
+	if v.clipped {
+		before = "…" + before
+	}
+	return before, v.preview[start:end], v.preview[end:]
+}
+
+// A fixed-height detail keeps the selected hit in context without moving
+// the rows under the pointer as the selection changes.
+func (a *app) searchDetail() (result, int) {
+	view := a.sidebarResults()
+	if view == nil || view.quickResults || a.Width < 240 || a.contentBottom()-a.barHeight() < 460 ||
+		view.resultSelect < 0 || view.resultSelect >= len(view.results) {
+		return result{}, 0
+	}
+	v := view.results[view.resultSelect]
+	if v.line == 0 {
+		return result{}, 0
+	}
+	return v, 66
+}
+
+func (a *app) drawSearchDetail(v result, y, height int) {
+	a.clip = box{0, y, a.Width - 1, height}
+	a.fill(0, y, a.Width-1, height, a.top)
+	a.fill(0, y, a.Width-1, 1, a.border)
+	room := a.Width - 24
+	location := v.path + ":" + strconv.Itoa(v.line)
+	a.note(12, y+17, a.fitName(&a.small, location, room), a.blue)
+	before, hit, after := v.excerptParts()
+	hit = a.fitName(&a.ui, hit, room)
+	// Try to keep the rest of a matched identifier on the same line.
+	suffix, _, _ := strings.Cut(after, " ")
+	left := room - a.width(&a.ui, hit)
+	before = a.excerptPrefix(before, max(left/2, left-a.width(&a.ui, suffix)))
+	x := a.text(12, y+37, before, a.fg)
+	x = a.text(x, y+37, hit, a.gold)
+	if x < a.Width-30 {
+		first, rest := a.commitLine(after, a.Width-12-x, &a.ui)
+		a.text(x, y+37, first, a.fg)
+		after = rest
+	}
+	a.text(12, y+55, a.fitLabel(&a.ui, strings.TrimLeft(after, " "), room, ellipsisEnd), a.fg)
+	a.full()
 }

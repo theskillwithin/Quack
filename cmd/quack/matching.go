@@ -185,19 +185,25 @@ func (a *app) toggleSearch(changeCase bool) {
 	a.paint = true
 }
 
+const searchControlsHeight = 29
+
 func (a *app) searchOptionHeight() int {
 	if a.quick || a.options.Folder == "" && (a.search.text == "" || a.contentBottom()-a.barHeight() < 135) {
 		return 0
 	}
-	return 29
+	_, detail := a.searchDetail()
+	return searchControlsHeight + detail
 }
 func (a *app) drawSearchOptions() {
 	if a.searchOptionHeight() == 0 {
 		return
 	}
-	y := a.contentBottom() - a.searchOptionHeight()
-	a.clip = box{0, y, a.Width - 1, 29}
-	a.fill(0, y, a.Width-1, 29, a.top)
+	y := a.contentBottom() - searchControlsHeight
+	if v, h := a.searchDetail(); h > 0 {
+		a.drawSearchDetail(v, y-h, h)
+	}
+	a.clip = box{0, y, a.Width - 1, searchControlsHeight}
+	a.fill(0, y, a.Width-1, searchControlsHeight, a.top)
 	a.fill(0, y, a.Width-1, 1, a.border)
 	for i, s := range []string{"Case", "Word"} {
 		c := a.dim

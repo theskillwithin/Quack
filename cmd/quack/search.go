@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -137,6 +138,7 @@ func nextFileMatch(ctx context.Context, t *tree, q []byte, start int, skip []cur
 type result struct {
 	path, preview     string
 	pos, length, line int
+	previewAt         int
 	group, clipped    bool
 	problem           string
 }
@@ -145,12 +147,19 @@ const maxResults = 3000
 const rgLimit = 8 << 20
 
 // Read past both edges of the preview so clipping preserves whole emoji.
-const excerptBefore = 18
+const excerptBefore = 48
 const excerptSize = 180
 const excerptWindow = excerptSize + 2*maxEmojiBytes
 
 func excerpt(b []byte, off int) string {
-	off = min(off, len(b))
+	text, _, _ := matchExcerpt(b, off, 0)
+	return strings.TrimSpace(text)
+}
+
+// Preserve the exact hit inside the displayed line. Searching the excerpt
+// again would highlight the first occurrence on every row of a repeated hit.
+func matchExcerpt(b []byte, off, length int) (string, int, bool) {
+	off = clamp(off, 0, len(b))
 	start := bytes.LastIndexByte(b[:off], 10) + 1
 	end := bytes.IndexByte(b[off:], 10)
 	if end < 0 {
@@ -158,13 +167,11 @@ func excerpt(b []byte, off int) string {
 	}
 	data := b[start : off+end]
 	off -= start
+	lo, hi := max(0, off-excerptBefore), len(data)
 	if asciiOnly(data) {
-		lo := max(0, off-excerptBefore)
-		return strings.ReplaceAll(string(bytes.TrimSpace(data[lo:min(len(data), lo+excerptSize)])), "\t", " ")
-	}
-	line := string(data)
-	lo, hi := max(0, off-excerptBefore), len(line)
-	if lo > 0 || hi > excerptSize {
+		hi = min(hi, lo+excerptSize)
+	} else if lo > 0 || hi > excerptSize {
+		line := string(data)
 		i := 0
 		for i < lo {
 			n := nextUnit(line[i:])
@@ -185,7 +192,11 @@ func excerpt(b []byte, off int) string {
 			hi = i
 		}
 	}
-	return strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(line[lo:hi], "?"), "\t", " "))
+	before := strings.TrimLeftFunc(strings.ToValidUTF8(string(data[lo:off]), "?"), unicode.IsSpace)
+	rest := strings.ToValidUTF8(string(data[off:hi]), "?")
+	trimmed := strings.TrimRightFunc(rest, unicode.IsSpace)
+	rest = rest[:min(len(rest), max(len(trimmed), length))]
+	return strings.ReplaceAll(before+rest, "\t", " "), len(before), len(bytes.TrimSpace(data[:lo])) > 0
 }
 
 // rg prefixes names with ./ or .\ depending on the host. Keep ordinary Unix
@@ -291,9 +302,10 @@ func searchProject(ctx context.Context, root, query string, dirty map[string]*tr
 		}
 	}
 	count := 0
-	emit := func(name string, pos, length, number int, line string, clipped bool) bool {
+	emit := func(name string, pos, length, number int, b []byte, off int) bool {
+		line, at, clipped := matchExcerpt(b, off, length)
 		count++
-		if !send(result{path: name, pos: pos, length: length, line: number, preview: line, clipped: clipped}) {
+		if !send(result{path: name, pos: pos, length: length, line: number, preview: line, previewAt: at, clipped: clipped}) {
 			return false
 		}
 		if count >= maxResults {
@@ -302,11 +314,6 @@ func searchProject(ctx context.Context, root, query string, dirty map[string]*tr
 			return false
 		}
 		return true
-	}
-	localHit := func(name string, pos, length, number int, b []byte, off int) bool {
-		off = min(off, len(b))
-		start := bytes.LastIndexByte(b[:off], '\n') + 1
-		return emit(name, pos, length, number, excerpt(b, off), off-start > excerptBefore && len(bytes.TrimSpace(b[start:off-excerptBefore])) > 0)
 	}
 	m := o.compile(query)
 	searchOne := func(name string, t *tree) {
@@ -317,7 +324,7 @@ func searchProject(ctx context.Context, root, query string, dirty map[string]*tr
 			if readWindow(t, start, b) != nil {
 				return false
 			}
-			return localHit(name, i, j-i, line, b, i-start)
+			return emit(name, i, j-i, line, b, i-start)
 		})
 		if err != nil && ctx.Err() == nil {
 			send(result{problem: name + ": " + err.Error()})
@@ -339,7 +346,7 @@ func searchProject(ctx context.Context, root, query string, dirty map[string]*tr
 			if _, ok := dirty[v.Name]; ok {
 				return true
 			}
-			return emit(v.Name, v.Offset, v.Length, v.Line, v.Preview, v.Clipped)
+			return emit(v.Name, v.Offset, v.Length, v.Line, v.Preview, v.PreviewAt)
 		}, o)
 		if err != nil && ctx.Err() == nil {
 			send(result{problem: err.Error()})
@@ -440,7 +447,7 @@ func searchProject(ctx context.Context, root, query string, dirty map[string]*tr
 			l, _ := f.ReadAt(data[:], int64(skip+a))
 			base, end = a, a+l
 		}
-		if !localHit(last, n, len(matched), number, data[a-base:min(a+excerptWindow, end)-base], n-a) {
+		if !emit(last, n, len(matched), number, data[a-base:min(a+excerptWindow, end)-base], n-a) {
 			break
 		}
 	}
