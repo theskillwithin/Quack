@@ -120,19 +120,19 @@ func (a *app) fonts() {
 	p.scale = p.win.pixelScale
 	p.textRuns = textRuns{monoPath: path, fontPx: p.px(size), operators: make(map[string]glyph), emojis: make(map[emojiKey]box)}
 	p.code = newFace(mono, p.px(size))
-	p.ui = newFace(sans, p.px(14))
-	p.files = newFace(sans, p.px(a.prefs.FontSize))
+	p.ui = sans.face(p.px(14))
+	p.files = sans.face(p.px(a.prefs.FontSize))
 	a.tabRow.titles = nil
 	a.tabRow.transition = nil
 	a.tabRow.view = box{}
 	p.fileLine, p.fileBaseline = p.lineMetrics(&p.files)
 	// Reuse the file face and advances so pinning never moves adjacent tabs.
 	p.italic = face{p.files.Face, make(map[rune]glyph)}
-	p.small = newFace(sans, p.px(13))
-	p.heading = newFace(p.systemFonts.strong, p.px(24))
-	p.strong = newFace(p.systemFonts.strong, p.px(14))
-	p.caption = newFace(p.systemFonts.strong, p.px(13))
-	p.tag = newFace(p.systemFonts.strong, p.px(11))
+	p.small = sans.face(p.px(13))
+	p.heading = p.systemFonts.strong.face(p.px(24))
+	p.strong = p.systemFonts.strong.face(p.px(14))
+	p.caption = p.systemFonts.strong.face(p.px(13))
+	p.tag = p.systemFonts.strong.face(p.px(11))
 	advance, _ := p.code.GlyphAdvance('M')
 	p.cw = max(1, p.logical(advance.Round()))
 	p.lh = size*a.prefs.LineHeight/100 + 1
