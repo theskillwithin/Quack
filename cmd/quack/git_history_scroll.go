@@ -3,14 +3,14 @@ package main
 import "strconv"
 
 const (
-	historyGraphX      = 43
+	historyGraphX      = 15
 	historyStride      = 11
 	historyTrackHeight = 19
 )
 
 func (a *app) historyColumns() int {
 	// Reserve room for the hash, branch name and subject even in a deep graph.
-	return clamp(a.history.columns, 1, max(1, (a.Width-248)/26))
+	return clamp(a.history.columns, 1, max(1, (a.Width-216)/26))
 }
 
 func (a *app) historyScroll() scrollList {

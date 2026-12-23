@@ -194,7 +194,7 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 		s = a.inspectorList(v, s)
 	} else if h := a.history; h != nil {
 		s.pos, s.count = &h.row, len(h.rows)
-		s.stride, s.inset = max(58, a.fieldLine()+35), gitHeaderHeight
+		s.stride, s.inset = max(54, a.fieldLine()+31), gitHeaderHeight
 		s.height -= s.inset
 		if a.historyScroll().limit() > 0 {
 			s.height -= historyTrackHeight
@@ -207,10 +207,17 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 		if staged.count == 0 {
 			staged.pad = 0
 		}
-		staged.height = min(height/2-staged.inset, staged.count*entryH+2*staged.pad)
-		staged.header = topBar + height - staged.inset - staged.height
 		s.pos, s.count = &v.row, v.split-1
-		s.height = staged.header - s.top()
+		if s.count == 0 {
+			s.pad = 0
+		}
+		// Keep short lists together. When both overflow, reserve half the
+		// available rows for each and let either use the other's spare room.
+		room := height - 2*s.inset
+		stagedRows := staged.count*entryH + 2*staged.pad
+		s.height = min(s.count*entryH+2*s.pad, room-min(room/2, stagedRows))
+		staged.header = s.top() + s.height
+		staged.height = min(stagedRows, room-s.height)
 		return sidebarPane{s, 1}, sidebarPane{staged, v.split + 1}
 	} else if a.naming != nil && a.dialog != "rename" {
 		s.count++ // temporary row for the new name

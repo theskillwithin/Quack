@@ -11,7 +11,8 @@ func (a *app) mapWidth() int {
 	const minText = 280
 	var need int
 	if p := a.revision; p != nil && p.split {
-		need = 2 * (minText + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
+		// Keep enough columns for a half-width line in each diff pane.
+		need = 2 * (max(minText, 40*a.cw) + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
 	} else {
 		need = minText + a.gutter()
 	}

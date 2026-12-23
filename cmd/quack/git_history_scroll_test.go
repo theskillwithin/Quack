@@ -47,6 +47,19 @@ func TestHistoryWideGraph(t *testing.T) {
 	}
 }
 
+func TestHistoryMetadataRow(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width = 320
+	a.history = &gitHistory{columns: 7, rows: []historyCommit{{refs: []historyRef{{name: "topic"}}}}}
+	s := a.sidebarList()
+	mid := s.origin() + s.stride/2
+	x := a.historyLayout(&a.history.rows[0]).labels[0].x
+	if a.historyColumns() < 4 || a.historyHitAt(0, x, mid).ref != -1 || a.historyHitAt(0, x, mid+historyMetaOffset).ref != 0 {
+		t.Fatal("expected four visible lanes and a branch target only on the metadata line")
+	}
+}
+
 func TestHistoryGraphScroll(t *testing.T) {
 	a := scrollApp()
 	a.Width, a.h, a.focus = 444, 560, "tree"
