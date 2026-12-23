@@ -229,7 +229,7 @@ func TestFindSummaryTracksScopeAndSelection(t *testing.T) {
 			t.Fatalf("got %q, want %q", got, want)
 		}
 	}
-	check("Next · 1 of 2")
+	check("1 of 2")
 	if got := a.matchSummary().target; got != (cursor{0, 3}) {
 		t.Fatal(got)
 	}
@@ -244,7 +244,7 @@ func TestFindSummaryTracksScopeAndSelection(t *testing.T) {
 	a.finder.selection = false
 	d.apply([]change{{4, 7, "dog"}}, false)
 	d.set(cursor{0, 7})
-	check("Next · 2 of 2")
+	check("2 of 2")
 	if got := a.matchSummary().target; got != (cursor{8, 11}) {
 		t.Fatal(got)
 	}

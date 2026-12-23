@@ -188,7 +188,7 @@ func (a *app) settingsView() {
 	a.stepper(fetch, fetchLess, "", strconv.Itoa(minutes)+" min", a.prefs.AutoFetch && minutes > 1, a.prefs.AutoFetch && minutes < 120)
 	section("Scrolling", scrolling)
 	row := box{x, nextY, w, 38}
-	a.scrollSlider(row, speedSlider, "Scroll speed", "0 for instant scrolling   ·   1 for normal speed   ·   2 for double speed")
+	a.scrollSlider(row, speedSlider, "Scroll speed", "")
 	row.y += 68
 	a.scrollSlider(row, smoothSlider, "Smooth factor", "Higher values reach the target faster. At 1, scrolling is immediate.")
 	if a.cadence.discrete {
@@ -227,6 +227,13 @@ func (a *app) scrollSlider(b box, id setting, label, hint string) {
 		if value > 1 {
 			v = (1 + (value-1)/(maxScrollSpeed-1)) / 2
 		}
+	}
+	if id == speedSlider {
+		// Name the points on the track, since its two halves differ in scale.
+		fastest := strconv.Itoa(maxScrollSpeed) + " · Fastest"
+		a.note(track.x, b.y+44, "0 · Instant", a.dim)
+		a.note(track.x+(track.w-a.width(&a.small, "1 · Normal"))/2, b.y+44, "1 · Normal", a.dim)
+		a.note(track.x+track.w-a.width(&a.small, fastest), b.y+44, fastest, a.dim)
 	}
 	x := track.x + int(math.Round(v*float64(track.w)))
 	y := b.y + b.h/2

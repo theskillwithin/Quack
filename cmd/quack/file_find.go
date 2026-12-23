@@ -364,7 +364,7 @@ func (a *app) matchSummary() findSummary {
 		result.target = cursor{c.lo(), c.hi()}
 		result.label = strconv.Itoa(current) + " of " + strconv.Itoa(total)
 	case !result.scoped && total > 1:
-		result.label = "Next · " + strconv.Itoa(max(1, next)) + " of " + strconv.Itoa(total)
+		result.label = strconv.Itoa(max(1, next)) + " of " + strconv.Itoa(total)
 	default:
 		result.label = matchLabel(total)
 	}
