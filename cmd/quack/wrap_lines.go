@@ -23,12 +23,12 @@ func (r wrapRules) continuation(b []byte) int {
 	}
 	// Even a file made entirely of tabs has to make forward progress.
 	cap := r.cols / 2
-	// In a narrow split, deeper indentation can leave less than a word
-	// of usable space. Keep the first row and its tab stops unchanged.
-	if r.compact {
-		cap = min(r.tab, r.cols/4)
-	}
 	n := r.tab
+	// Align compact continuations with their statement instead of
+	// adding a hanging tab. Keep one tab for top-level statements.
+	if r.compact {
+		n = 0
+	}
 	for _, c := range b {
 		if n >= cap {
 			return cap
@@ -39,7 +39,7 @@ func (r wrapRules) continuation(b []byte) int {
 		case '\t':
 			n += r.tab
 		default:
-			return n
+			return min(cap, max(r.tab, n))
 		}
 	}
 	return min(n, cap)

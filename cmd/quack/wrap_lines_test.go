@@ -32,6 +32,16 @@ func TestWrapLineBreaks(t *testing.T) {
 		}
 	}
 }
+
+func TestCompactSplitContinuation(t *testing.T) {
+	r := wrapRules{cols: 28, tab: 4, code: true, compact: true}
+	for text, want := range map[string]int{"call(": 4, "\tcall(": 4, "\t\tcall(": 8, "\t\t\t\tcall(": 14} {
+		if got := r.continuation([]byte(text)); got != want {
+			t.Errorf("continuation of %q starts at %d, want %d", text, got, want)
+		}
+	}
+}
+
 func TestWrapCheckpoints(t *testing.T) {
 	b := []byte(strings.Repeat("ab cd.界\t👩‍🚀xyz(a,b) ", 16000))
 	tr := tiny(string(b))
