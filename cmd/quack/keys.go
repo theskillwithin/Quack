@@ -266,6 +266,7 @@ func (a *app) modalKey(e event) bool {
 			a.focus = "dialog"
 		} else {
 			a.focus = "replacement"
+			a.uncoverMatch()
 		}
 		return true
 	}

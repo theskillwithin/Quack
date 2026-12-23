@@ -946,9 +946,11 @@ func (a *app) dialogMouse(e event, oldX, oldY int, action func(dialogPart)) bool
 		a.stopScroll()
 		a.paint = true
 		if id == queryField || id == replaceField {
-			a.focus = "dialog"
 			if id == replaceField {
 				a.focus = "replacement"
+				a.uncoverMatch()
+			} else {
+				a.focus = "dialog"
 			}
 			a.clickInput(a.form(), l.textBox(id), e)
 		} else {

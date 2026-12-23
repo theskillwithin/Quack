@@ -33,9 +33,13 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 		q = ""
 	}
 	find := a.findOpen() && active
-	var target cursor
+	var target, selected cursor
 	if find {
 		target = a.matchSummary().target
+		selected = cursor{d.main().lo(), d.main().hi()}
+		if !target.empty() {
+			act = t.prefix(target.lo()).lines
+		}
 		q = a.field.text
 	}
 	m := a.textMatcher(q)
@@ -183,8 +187,7 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 				}
 				rtl.spans(selectionSpan{s.cells(max(s.from, hit.lo())), s.cells(min(s.to, hit.hi()))}, func(part selectionSpan) {
 					start, length := x+part.left*a.cw, (part.right-part.left)*a.cw
-					activeHit := find && (target == hit || hit.lo() == d.main().lo() && hit.hi() == d.main().hi())
-					a.drawMatch(start, y, length, activeHit)
+					a.drawMatch(start, y, length, hit == selected, hit == target)
 				})
 			}
 		}

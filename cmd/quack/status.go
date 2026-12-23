@@ -205,6 +205,12 @@ func (a *app) drawStatus() {
 	s.fileInfo(d)
 	measure := func(text string) int { return a.width(&a.small, text) }
 	pos, detail := d.cursorStatus()
+	if a.findOpen() {
+		if f := a.matchSummary(); f.preview() {
+			x, y := d.root.xy(f.target.lo(), d.indent.size())
+			pos, detail = fmt.Sprintf("Next match · Ln %d, Col %d", y+1, x+1), ""
+		}
+	}
 	width := measure(pos) + 18
 	minLeft := 116
 	if a.git.branch != "" {
