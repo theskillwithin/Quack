@@ -5,6 +5,7 @@ package main
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_SIZES_H
+#include FT_OUTLINE_H
 
 // The high half of index selects a named instance of a variable font.
 static FT_Face openLabel(const char *path, long index) {
@@ -37,14 +38,22 @@ static FT_Size labelSize(FT_Face face, long size) {
 }
 
 // Light hinting snaps stems vertically and leaves letter widths alone.
-static FT_GlyphSlot labelGlyph(FT_Size s, unsigned rune, int render) {
+// Shift the outline by a fraction of a pixel, in 64ths, before drawing it.
+static FT_GlyphSlot labelGlyph(FT_Size s, unsigned rune, int render, int shift) {
 	FT_Face face = s->face;
 	FT_UInt i = FT_Get_Char_Index(face, rune);
 	if (!i || FT_Activate_Size(s) ||
-		FT_Load_Glyph(face, i, FT_LOAD_TARGET_LIGHT | FT_LOAD_NO_BITMAP | (render ? FT_LOAD_RENDER : 0)))
+		FT_Load_Glyph(face, i, FT_LOAD_TARGET_LIGHT | FT_LOAD_NO_BITMAP))
 		return NULL;
+	if (render) {
+		if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE) FT_Outline_Translate(&face->glyph->outline, shift, 0);
+		if (FT_Render_Glyph(face->glyph, FT_RENDER_MODE_LIGHT)) return NULL;
+	}
 	return face->glyph;
 }
+
+// The slot's own advance is rounded to a whole pixel.
+static long labelAdvance(FT_GlyphSlot g) { return (g->linearHoriAdvance + 512) >> 10; }
 
 static long labelUnits(FT_Size s, int units) { return FT_MulFix(units, s->metrics.y_scale); }
 */
@@ -108,7 +117,7 @@ func (f *labelFace) Close() error {
 }
 
 func (f *labelFace) Glyph(dot fixed.Point26_6, r rune) (image.Rectangle, image.Image, image.Point, fixed.Int26_6, bool) {
-	g := C.labelGlyph(f.size, C.uint(r), 1)
+	g := C.labelGlyph(f.size, C.uint(r), 1, C.int(dot.X&63))
 	if g == nil {
 		return image.Rectangle{}, nil, image.Point{}, 0, false
 	}
@@ -125,12 +134,12 @@ func (f *labelFace) Glyph(dot fixed.Point26_6, r rune) (image.Rectangle, image.I
 			copy(mask.Pix[y*mask.Stride:][:w], pixels[y*pitch:])
 		}
 	}
-	at := image.Pt(dot.X.Round()+int(g.bitmap_left), dot.Y.Round()-int(g.bitmap_top))
-	return mask.Rect.Add(at), mask, image.Point{}, fixed.Int26_6(g.advance.x), true
+	at := image.Pt(dot.X.Floor()+int(g.bitmap_left), dot.Y.Round()-int(g.bitmap_top))
+	return mask.Rect.Add(at), mask, image.Point{}, fixed.Int26_6(C.labelAdvance(g)), true
 }
 
 func (f *labelFace) GlyphBounds(r rune) (fixed.Rectangle26_6, fixed.Int26_6, bool) {
-	g := C.labelGlyph(f.size, C.uint(r), 0)
+	g := C.labelGlyph(f.size, C.uint(r), 0, 0)
 	if g == nil {
 		return fixed.Rectangle26_6{}, 0, false
 	}
@@ -139,15 +148,15 @@ func (f *labelFace) GlyphBounds(r rune) (fixed.Rectangle26_6, fixed.Int26_6, boo
 	return fixed.Rectangle26_6{
 		Min: fixed.Point26_6{X: left, Y: top},
 		Max: fixed.Point26_6{X: left + fixed.Int26_6(m.width), Y: top + fixed.Int26_6(m.height)},
-	}, fixed.Int26_6(g.advance.x), true
+	}, fixed.Int26_6(C.labelAdvance(g)), true
 }
 
 func (f *labelFace) GlyphAdvance(r rune) (fixed.Int26_6, bool) {
-	g := C.labelGlyph(f.size, C.uint(r), 0)
+	g := C.labelGlyph(f.size, C.uint(r), 0, 0)
 	if g == nil {
 		return 0, false
 	}
-	return fixed.Int26_6(g.advance.x), true
+	return fixed.Int26_6(C.labelAdvance(g)), true
 }
 
 func (f *labelFace) Kern(_, _ rune) fixed.Int26_6 { return 0 }

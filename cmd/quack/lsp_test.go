@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -416,7 +417,7 @@ func TestHoverFontZoom(t *testing.T) {
 			}
 			want.Close()
 			if c.step != max(line, size+6) || c.baseline != c.step/2+baseline ||
-				c.panel.w != 2*dpi.logical(advance.Round())+2*hoverPadX+hoverCopyWidth {
+				c.panel.w != int(math.Round(2*float64(advance)/64/float64(dpi)))+2*hoverPadX+hoverCopyWidth {
 				t.Fatalf("wrong hover geometry at size %d, scale %g: %+v", size, dpi, c)
 			}
 			if size == a.prefs.FontSize && (body != &a.files || italic != &a.italic) {

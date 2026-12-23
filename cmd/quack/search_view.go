@@ -69,18 +69,27 @@ func (a *app) drawSearchResult(view *resultList, i, mid int) {
 // Quick Open accepts letters in order, even across gaps. Keep each display
 // unit intact when the matching letter has combining marks or an emoji.
 func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) {
-	for len(name) > 0 && len(query) > 0 {
-		n := nextUnit(name)
+	start, last := 0, color
+	for i := 0; i < len(name) && len(query) > 0; {
+		n := nextUnit(name[i:])
 		tint := color
-		for _, r := range strings.ToLower(name[:n]) {
+		for _, r := range strings.ToLower(name[i : i+n]) {
 			if rest, ok := strings.CutPrefix(query, string(r)); ok {
 				query, tint = rest, p.searchHit
 			}
 		}
-		x = p.label(&p.files, x, baseline, name[:n], tint)
-		name = name[n:]
+		// Draw letters of one color together to keep their spacing.
+		if tint != last {
+			x = p.label(&p.files, x, baseline, name[start:i], last)
+			start, last = i, tint
+		}
+		i += n
+		if len(query) == 0 {
+			x = p.label(&p.files, x, baseline, name[start:i], last)
+			start, last = i, color
+		}
 	}
-	p.label(&p.files, x, baseline, name, color)
+	p.label(&p.files, x, baseline, name[start:], last)
 }
 
 // Lead with a word or two for orientation, then spend the rest of the row
@@ -90,6 +99,10 @@ func (p *painter) drawExcerpt(v result, x, baseline, right int) {
 	hit = p.fitName(&p.strong, hit, right-x)
 	room := right - x - p.width(&p.strong, hit)
 	left := max(room*2/5, room-p.width(&p.ui, after))
+	// Show a short line from its start rather than drop a few letters.
+	if w := p.width(&p.ui, before); w <= room*3/5 {
+		left = max(left, w)
+	}
 	before = p.excerptPrefix(before, left)
 	x = p.label(&p.ui, x, baseline, before, p.dim)
 	x = p.label(&p.strong, x, baseline, hit, p.searchHit)
@@ -101,7 +114,12 @@ func (p *painter) excerptPrefix(before string, left int) string {
 	// Start a clipped edge on a complete word when the row holds one.
 	if strings.HasPrefix(before, "…") {
 		if word := strings.IndexByte(before, ' '); word >= 0 && strings.TrimSpace(before[word:]) != "" {
-			return "…" + strings.TrimLeft(before[word:], " ")
+			return "… " + strings.TrimLeft(before[word:], " ")
+		}
+		// In a path or an expression, start after the next separator.
+		rest := strings.TrimPrefix(before, "…")
+		if at := strings.IndexAny(rest, "/\\.,:;=(){}[]<>'\"`|"); at >= 0 && at+1 < len(rest) {
+			return "…" + rest[at+1:]
 		}
 	}
 	return before

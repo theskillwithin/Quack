@@ -348,7 +348,7 @@ func TestGitHistoryStaleTip(t *testing.T) {
 
 func historyHintApp(c historyCommit, dpi scale) *app {
 	a := scrollApp()
-	a.h, a.focused = 560, true
+	a.w, a.h, a.focused = 800, 560, true
 	a.git.branch, a.syncUI.snap.Root = "main", "/project"
 	a.history = &gitHistory{rows: []historyCommit{c}, query: &input{}}
 	a.buttonHint = c.id // the hover delay has elapsed

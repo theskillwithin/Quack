@@ -76,6 +76,18 @@ func (a *app) drawStackedNumbers(p *revisionPreview, x0, row, baseline int, colo
 	}
 }
 
+// The change holding the caret, or -1.
+func (a *app) revisionChange(p *revisionPreview) int {
+	d := a.doc()
+	h := p.hunkAt(p.gaps(p.right).view(d.root.prefix(d.main().Head).lines))
+	for i := range p.hunks {
+		if h == &p.hunks[i] {
+			return i
+		}
+	}
+	return -1
+}
+
 func (a *app) drawRevisionBar(p *revisionPreview) {
 	y := a.barHeight()
 	mid := y + revisionBar/2
@@ -113,6 +125,10 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 		message = "Identical"
 	case len(p.hunks) == 1:
 		message = "1 change"
+	default:
+		if i := a.revisionChange(p); i >= 0 {
+			message = strconv.Itoa(i+1) + " of " + message
+		}
 	}
 	space := max(0, end-a.Width-18)
 	if w := a.width(&a.small, message) + 14; space-w >= 100 {
@@ -191,6 +207,7 @@ func (a *app) drawRevisionMark(p *revisionPreview, h *gitHunk, right bool, y int
 	over := abs(a.mx-x) <= 7 && a.my >= y && a.my < y+a.lh
 	// One column needs a sign, since position no longer tells old from new.
 	if p.split && p.stacked {
+		a.fill(pane.x, y, 3, a.lh, tint)
 		if over {
 			a.rounded(box{x - 7, y + a.lh/2 - 8, 15, 16}, 4, tint.opacity(60))
 		}

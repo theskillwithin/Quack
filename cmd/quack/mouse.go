@@ -254,7 +254,7 @@ func (a *app) extendSelection(s scrollList) {
 
 func (a *app) inputHit(f *input, x int) cursor {
 	pos := 0
-	x += f.scroll.pixels(1)
+	x = (x + f.scroll.pixels(1)) * 64
 	face := &a.files
 	for pos < len(f.text) {
 		n, w := a.labelUnit(face, f.text[pos:])

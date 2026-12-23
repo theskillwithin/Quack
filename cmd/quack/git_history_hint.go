@@ -26,11 +26,17 @@ func (a *app) showCommitHint(index int) {
 	// Use a single selection buffer. Soft wraps, the avatar and the copy
 	// buttons occupy screen space but never introduce clipboard characters.
 	var text strings.Builder
+	var advance int
 	add := func(line *hoverLine, value string, color ink) {
+		if len(line.cells) == 0 {
+			advance = 0
+		}
 		at := text.Len()
 		text.WriteString(value)
 		for len(value) > 0 && len(line.cells) < hoverLineLimit*128 {
-			n, width := a.labelUnit(line.face, value)
+			n, exact := a.labelUnit(line.face, value)
+			width := (advance+exact+32)/64 - (advance+32)/64
+			advance += exact
 			at += n
 			line.cells = append(line.cells, hoverCell{end: at, width: width, color: color})
 			value = value[n:]

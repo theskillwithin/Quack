@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -167,5 +168,47 @@ func TestFontLookupsRunTogether(t *testing.T) {
 	must(t, err)
 	if f.sans.outline == nil || f.strong.outline == nil {
 		t.Fatal("no interface font", f)
+	}
+}
+
+func TestLabelSpacing(t *testing.T) {
+	sans := uiFont{native: openLabelFont(dejavuSansPath, 0)}
+	for _, dpi := range []scale{1, 1.25, 2} {
+		p := &painter{palette: &themes[0], win: &window{}, w: 4000, h: 100, scale: dpi}
+		p.full()
+		f := sans.face(dpi.px(13))
+		// Presize every variant so the test never uploads to a texture.
+		text := "Ln 1, Col 1 · approval on macOS and Windows, illegible minimum"
+		exact := 0.0
+		for _, r := range text {
+			advance, ok := f.GlyphAdvance(r)
+			if !ok {
+				t.Fatal("font lacks", string(r))
+			}
+			exact += float64(advance) / 64 / float64(dpi)
+			whole := dpi.logical(advance.Round())
+			for part := 0; part < 64; part++ {
+				f.glyphs[r|rune(part)<<24] = glyph{at: box{int(r), part, 1, 1}, advance: whole,
+					sub: int(math.Round(float64(advance)/float64(dpi))) - whole*64}
+			}
+		}
+		width := p.width(&f, text)
+		if math.Abs(float64(width)-exact) > 1.1 {
+			t.Fatal("rounding changed the width", dpi, width, exact)
+		}
+		if end := p.labelAt(&f, 10, 20, text, 0xffffff); end != 10+width || len(p.list) == 0 {
+			t.Fatal("drawn width differs from measured width", dpi, end-10, width)
+		}
+		// Every letter lands within a step of its exact position.
+		pen, i := 0.0, 0
+		for _, r := range text {
+			q := p.list[i]
+			got := float64(q.x) + float64(q.v)/64
+			if want := float64(dpi.px(10)) + pen; math.Abs(got-want) > float64(p.labelStep(&f))/128+.6 {
+				t.Fatal("letter drifted", dpi, i, string(r), got, want)
+			}
+			advance, _ := f.GlyphAdvance(r)
+			pen, i = pen+float64(advance)/64, i+1
+		}
 	}
 }

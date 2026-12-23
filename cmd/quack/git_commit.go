@@ -41,7 +41,7 @@ func (a *app) commitLayout() commitLayout {
 				continue
 			}
 			n, w := a.labelUnit(&a.files, f.text[i:])
-			if x+w > width-4 && i > start {
+			if x+w > (width-4)*64 && i > start {
 				if word > start {
 					i = word
 				}
@@ -167,6 +167,7 @@ func (a *app) drawCommit() {
 func (a *app) commitHit(row, x int) int {
 	f := &a.commit
 	c := f.lines[clamp(row, 0, len(f.lines)-1)]
+	x *= 64
 	for i := c.Anchor; i < c.Head; {
 		n, w := a.labelUnit(&a.files, f.text[i:])
 		if x < w/2 {
