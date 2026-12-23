@@ -390,7 +390,7 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 	switch id {
 	case caseOption, wordOption:
 		if id == caseOption && !a.options.IgnoreCase || id == wordOption && a.options.WholeWord {
-			bg, fg = a.active, a.blue
+			bg, fg = a.active, a.filterText()
 		}
 	case closeSave, jumpLine, replaceOne, connectRemote:
 		bg, fg = a.blue, a.bg

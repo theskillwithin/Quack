@@ -193,7 +193,11 @@ func (a *app) drawStatus() {
 		if a.review != nil {
 			a.note(x+10, mid+4, a.fitName(&a.small, a.review.item.name, right-x-24), a.dim)
 		} else if v := a.inspection(); v != nil && v.selected >= 0 {
-			a.note(x+10, mid+4, a.fitName(&a.small, v.paths[v.selected], right-x-24), a.dim)
+			name := v.paths[v.selected]
+			if len(v.id) >= 7 {
+				name += " @ " + v.id[:7]
+			}
+			a.note(x+10, mid+4, a.fitName(&a.small, name, right-x-24), a.dim)
 		} else if a.git.dirty {
 			a.note(x+10, mid+4, "Changes in project", a.gitChanged)
 		} else {

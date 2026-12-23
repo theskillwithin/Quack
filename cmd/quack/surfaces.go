@@ -202,6 +202,10 @@ func (p *painter) well(b box, r int, edge ink, focused bool) {
 		p.rounded(b.inset(-2), r+2, edge.opacity(38))
 	}
 	p.rounded(b, r, edge)
+	if p.bg > 0x808080 {
+		p.rounded(b.inset(1), r-1, 0xffffff)
+		return
+	}
 	p.rounded(b.inset(1), r-1, p.top)
 	p.light(b.inset(1), r-1, ink(0).opacity(43))
 }

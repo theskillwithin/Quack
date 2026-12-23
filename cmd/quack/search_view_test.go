@@ -6,6 +6,20 @@ import (
 	"unicode"
 )
 
+func TestSearchLinePosition(t *testing.T) {
+	v := resultList{results: []result{
+		{group: true, path: "first.go"},
+		{path: "first.go", line: 32}, {path: "first.go", line: 32}, {path: "first.go", line: 32},
+		{path: "first.go", line: 33}, {path: "second.go", line: 33},
+	}}
+	for i, want := range [][2]int{{0, 0}, {1, 3}, {2, 3}, {3, 3}, {1, 1}, {1, 1}, {0, 0}} {
+		v.resultSelect = i
+		if index, count := v.linePosition(); index != want[0] || count != want[1] {
+			t.Errorf("row %d: got %d of %d, want %d of %d", i, index, count, want[0], want[1])
+		}
+	}
+}
+
 func TestSearchExcerptContext(t *testing.T) {
 	// Uppercase marks the highlighted occurrence in a 24-column row.
 	for _, tc := range []struct{ line, want string }{

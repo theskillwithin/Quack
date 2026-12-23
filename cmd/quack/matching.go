@@ -210,7 +210,7 @@ func (a *app) drawSearchOptions() {
 		b := box{6 + i*54, y + 3, 50, 23}
 		a.rounded(b, 5, a.border)
 		if i == 0 && !a.options.IgnoreCase || i == 1 && a.options.WholeWord {
-			c = a.blue
+			c = a.filterText()
 			a.rounded(b, 5, a.active)
 		} else {
 			a.rounded(b.inset(1), 4, a.top)

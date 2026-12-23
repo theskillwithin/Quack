@@ -10,8 +10,8 @@ const (
 )
 
 const (
-	wideSidebar   = 320 // default width in a roomy window
-	sideTabsWidth = 224 // four readable tabs
+	wideSidebar   = 320 // default width for a laptop
+	sideTabsWidth = 206 // four readable tabs
 )
 
 // Keep the original search field when there is no local Git history or
@@ -42,10 +42,14 @@ func (a *app) sidebarView() sidebarView {
 	return filesView
 }
 
-// The default sidebar gives code more of a narrow window, but never drops
-// the view tabs.
+// Keep a quarter of a large desktop for excerpts and commit subjects.
+// Stop growing once the file list would mostly gain blank space.
 func (a *app) defaultSidebar(w int) int {
-	width := clamp(max(w*8/25, a.titleInset()+sideTabsWidth+splitGrab), 280, wideSidebar)
+	width := clamp(w/4, wideSidebar, 416)
+	if w < 1000 {
+		// Keep the four view tabs while sharing the loss with the editor.
+		width = max(a.titleInset()+sideTabsWidth+splitGrab, wideSidebar-(1000-w)/2)
+	}
 	return min(width, sidebarLimit(w))
 }
 

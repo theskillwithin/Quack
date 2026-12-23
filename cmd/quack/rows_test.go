@@ -101,6 +101,9 @@ func TestMatchColorsLeaveRowCacheAlone(t *testing.T) {
 		if contrast(p.fg, p.match) < 4.5 || contrast(p.bg, p.blue) < 4.5 || contrast(p.fg, p.previewFill()) < 4.5 {
 			t.Errorf("%s: match text is hard to read", p.name)
 		}
+		if ratio := contrast(p.filterText(), p.active); ratio < 4.5 {
+			t.Errorf("%s: active search filter contrast %.2f", p.name, ratio)
+		}
 	}
 }
 

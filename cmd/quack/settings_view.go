@@ -157,8 +157,12 @@ func (a *app) settingsView() {
 				// The knob remembers the preference while LSP is off.
 				a.switchFace(box{b.x, b.y + 10, 36, 20}, item.on, false, a.border, a.muted)
 				end := a.text(b.x+46, b.y+25, item.label, a.dim)
-				if end+12+a.width(&a.small, "Requires LSP") < b.x+b.w {
-					a.note(end+12, b.y+24, "Requires LSP", a.muted)
+				hint := "Requires LSP"
+				if item.on && end+12+a.width(&a.small, "On · Requires LSP") < b.x+b.w {
+					hint = "On · Requires LSP"
+				}
+				if end+12+a.width(&a.small, hint) < b.x+b.w {
+					a.note(end+12, b.y+24, hint, a.muted)
 				}
 			} else {
 				a.toggleRow(b, item.id, item.label, item.on)
