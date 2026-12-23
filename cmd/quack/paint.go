@@ -120,7 +120,7 @@ func (a *app) fonts() {
 	p.fileLine, p.fileBaseline = p.lineMetrics(&p.files)
 	// Reuse the file face and advances so pinning never moves adjacent tabs.
 	p.italic = face{p.files.Face, make(map[rune]glyph)}
-	p.small = newFace(sans, p.px(12))
+	p.small = newFace(sans, p.px(13))
 	p.heading = newFace(sans, p.px(25))
 	advance, _ := p.code.GlyphAdvance('M')
 	p.cw = max(1, p.logical(advance.Round()))

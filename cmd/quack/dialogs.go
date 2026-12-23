@@ -368,7 +368,7 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 	}
 	if disabled {
 		a.rounded(b, 6, a.bg.mix(a.fg, 12))
-		fg = a.muted
+		fg = a.dim
 	} else {
 		a.buttonFace(b, 6, bg, over && a.dialogPressed == id)
 		if (id == caseOption || id == wordOption) && fg == a.blue {

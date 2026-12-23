@@ -52,7 +52,7 @@ func TestFileHistoryMenuAndRenames(t *testing.T) {
 	head := a.git.head
 	a.mouse(event{kind: evDown, button: 3, x: 48, y: a.sidebarList().origin() + 4})
 	m := a.treeMenu
-	if m == nil || m.action(2).label != "Git history" || m.action(3).mode != "rename" {
+	if m == nil || m.action(2).label != "Git History" || m.action(3).mode != "rename" {
 		t.Fatal(m)
 	}
 	a.chooseTreeAction(2)
