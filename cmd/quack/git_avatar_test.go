@@ -371,13 +371,14 @@ func TestAvatarLazyLoadingAndPrivacy(t *testing.T) {
 	a.Width = 260
 	a.history = &gitHistory{columns: 2}
 	c := historyCommit{author: "A Name", email: "42+name@users.noreply.github.com", id: strings.Repeat("1", 40)}
-	local := a.historyLayout(&c)
+	a.history.rows = []historyCommit{c}
+	local := a.historyLayout(0)
 	draw := func(y int, email string) int { return a.drawAvatar(local.avatar, y, 22, c.author, email, c.id) }
 	if a.prefs.GitAvatars != avatarLocal || draw(22, c.email) != local.hash || a.avatars.ctx != nil {
 		t.Fatal("local mode started a worker")
 	}
 	a.changeSetting(firstAvatar)
-	if a.historyLayout(&c) != local || draw(-30, c.email) != local.hash || a.avatars.ctx != nil {
+	if a.historyLayout(0) != local || draw(-30, c.email) != local.hash || a.avatars.ctx != nil {
 		t.Fatal("offscreen request or layout shift")
 	}
 	a.avatars.start(a.root)
@@ -415,7 +416,7 @@ func TestAvatarLazyLoadingAndPrivacy(t *testing.T) {
 	wait(started)
 	a.changeSetting(firstAvatar + 2)
 	wait(done)
-	off := a.historyLayout(&c)
+	off := a.historyLayout(0)
 	if off.avatar != 0 || draw(22, c.email) != local.avatar || a.avatars.ctx != nil || off.hash+avatarSize+5 != local.hash {
 		t.Fatal("disabled avatar", off)
 	}

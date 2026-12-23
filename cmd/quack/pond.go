@@ -251,6 +251,9 @@ func (p *pond) scene(a *app, l welcomeLayout) ink {
 	if l.compact {
 		inner = 39
 	}
+	if l.named {
+		limit = min(limit, float64(l.button.y-y-55))
+	}
 	p.ripples(float64(x), float64(y), inner, min(limit, inner+110*s), t, a.teal)
 	p.bank(&p.upper, left, 0, max(0, top), t, leaf, bloom)
 	// Let the lower bank dip below the edge as the list grows. Move the

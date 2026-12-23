@@ -171,7 +171,10 @@ func (a *app) settingsView() {
 			if item.id == semanticHighlighting && !a.prefs.EnableLSP {
 				a.toggleSwitch(box{b.x, b.y + 10, 36, 20}, item.on, false, false)
 				a.rounded(box{b.x, b.y + 10, 36, 20}, 10, a.pane.opacity(117))
-				a.text(b.x+46, b.y+25, item.label, a.dim)
+				end := a.text(b.x+46, b.y+25, item.label, a.dim)
+				if end+12+a.width(&a.small, "Requires LSP") < b.x+b.w {
+					a.note(end+12, b.y+24, "Requires LSP", a.muted)
+				}
 			} else {
 				a.toggleRow(b, item.id, item.label, item.on)
 			}
@@ -249,7 +252,7 @@ func (a *app) scrollSlider(b box, id setting, label, hint string) {
 	}
 	c := a.blue
 	a.text(b.x, b.y+24, label, a.fg)
-	a.note(b.x, b.y+46, a.fitLabel(&a.small, hint, b.w, ellipsisEnd), a.dim)
+	a.note(b.x, b.y+44, a.fitLabel(&a.small, hint, b.w, ellipsisEnd), a.dim)
 	steps := box{b.x + b.w - 136, b.y, 136, b.h}
 	track := box{b.x + 152, b.y, steps.x - b.x - 180, b.h}
 	s.factorTrack = track
@@ -326,7 +329,7 @@ func (a *app) stepper(b box, id setting, label, value string, lower, higher bool
 		on := (lower || higher) && a.control(id+setting(i), k)
 		c := a.fg
 		if i == 0 && !lower || i == 1 && !higher {
-			c = a.thumb
+			c = a.muted
 		} else {
 			a.buttonFace(k.inset(3), 5, a.buttonBase(on), a.settings.pressed == id+setting(i))
 			if on {

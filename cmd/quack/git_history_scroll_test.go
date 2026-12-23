@@ -54,9 +54,21 @@ func TestHistoryMetadataRow(t *testing.T) {
 	a.history = &gitHistory{columns: 7, rows: []historyCommit{{refs: []historyRef{{name: "topic"}}}}}
 	s := a.sidebarList()
 	mid := s.origin() + s.stride/2
-	x := a.historyLayout(&a.history.rows[0]).labels[0].x
+	x := a.historyLayout(0).labels[0].x
 	if a.historyColumns() < 4 || a.historyHitAt(0, x, mid).ref != -1 || a.historyHitAt(0, x, mid+historyMetaOffset).ref != 0 {
 		t.Fatal("expected four visible lanes and a branch target only on the metadata line")
+	}
+}
+
+func TestHistoryTextClearsForks(t *testing.T) {
+	a := scrollApp()
+	a.Width = 320
+	a.history = &gitHistory{columns: 7, rows: make([]historyCommit, 5)}
+	a.history.rows[2].parents = []int{0, 3}
+	for i, want := range []int{1, 4, 4, 4, 1} {
+		if got := a.historyTextColumns(i); got != want {
+			t.Fatalf("row %d reserves %d lanes, want %d", i, got, want)
+		}
 	}
 }
 
@@ -70,7 +82,7 @@ func TestHistoryGraphScroll(t *testing.T) {
 		h.rows[i].lane = i
 	}
 	h.rows[0].refs = []historyRef{{name: "topic"}}
-	before := a.historyLayout(&h.rows[0])
+	before := a.historyLayout(0)
 	s := a.historyScroll()
 	rows := a.sidebarList()
 	track, thumb := a.historyTrack(rows, s)
@@ -84,7 +96,7 @@ func TestHistoryGraphScroll(t *testing.T) {
 	if s.offset() != s.limit() || h.row != 0 || a.drag != "" || h.inspect != nil {
 		t.Fatal("drag did not reach the last lane", h.col, h.row, a.drag)
 	}
-	if a.historyLayout(&h.rows[0]) != before || a.historyTarget(0, before.labels[0].x).ref != 0 || !a.historyTarget(0, before.hash).hash {
+	if a.historyLayout(0) != before || a.historyTarget(0, before.labels[0].x).ref != 0 || !a.historyTarget(0, before.hash).hash {
 		t.Fatal("commit text or hit regions moved with the graph")
 	}
 	press(a, "Home", 0)
@@ -132,7 +144,7 @@ func TestHistorySharedRefWidth(t *testing.T) {
 		c.refs[i].name = fmt.Sprintf("topic-%03d", i)
 	}
 	a.history = &gitHistory{columns: 1, rows: []historyCommit{c}}
-	l := a.historyLayout(&c)
+	l := a.historyLayout(0)
 	end := l.more.x + a.width(&a.small, l.more.text)
 	if l.more.text != "+298" || end >= l.subject || !a.historyTarget(0, end-1).more || a.historyTarget(0, l.subject).more || a.historyScroll().limit() != 0 {
 		t.Fatal("branch count overlaps subject or is not clickable", l)

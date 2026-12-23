@@ -37,10 +37,10 @@ type treeAction struct {
 }
 
 var treeActions = [...]treeAction{
-	{"newFile", "New file", iconNewFile},
-	{"newFolder", "New folder", iconNewFolder},
+	{"newFile", "New File", iconNewFile},
+	{"newFolder", "New Folder", iconNewFolder},
 	{"rename", "Rename", iconRename},
-	{"copyPath", "Copy path", iconClipboard},
+	{"copyPath", "Copy Path", iconClipboard},
 	{"duplicate", "Duplicate", iconDuplicate},
 	{"delete", "Delete", iconTrash},
 }
@@ -148,14 +148,14 @@ func (m *treeMenu) standardCount() int {
 }
 func (m *treeMenu) action(i int) treeAction {
 	if m.fileTree && i == m.standardCount() {
-		return treeAction{"collapseAll", "Collapse all", iconCollapseAll}
+		return treeAction{"collapseAll", "Collapse All", iconCollapseAll}
 	}
 	if m.actions != nil {
 		return treeAction{"revision", m.actions[i].label, iconRestore}
 	}
 	if m.fileHistory && i >= 2 {
 		if i == 2 {
-			return treeAction{"fileHistory", "Git history", iconBranch}
+			return treeAction{"fileHistory", "Git History", iconBranch}
 		}
 		i--
 	}

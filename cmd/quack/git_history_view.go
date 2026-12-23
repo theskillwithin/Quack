@@ -107,16 +107,37 @@ type historyLayout struct {
 	more                         historyLabel
 }
 
+// Let straight stretches use the space reserved for other lanes.
+// A curve spans row boundaries, so both neighbors must also be clear.
+func (a *app) historyTextColumns(i int) int {
+	h := a.history
+	if h.graph != nil {
+		return 0 // filtered history has no graph
+	}
+	for j := max(0, i-1); j <= min(len(h.rows)-1, i+1); j++ {
+		row := &h.rows[j]
+		if row.lane != 0 || row.through != 0 || row.joins != 0 || len(row.extra) > 0 {
+			return a.historyColumns()
+		}
+		if len(row.parents) > 1 || len(row.parents) == 1 && row.parents[0] != 0 {
+			return a.historyColumns()
+		}
+	}
+	return 1
+}
+
 // Share label geometry between painting and hit testing. Overflow goes
 // through the same branch picker as the rest of a shared commit row.
-func (a *app) historyLayout(c *historyCommit) historyLayout {
-	l := historyLayout{hash: historyGraphX + a.historyColumns()*historyStride}
+func (a *app) historyLayout(i int) historyLayout {
+	h := a.history
+	c := &h.rows[i]
+	l := historyLayout{hash: historyGraphX + a.historyTextColumns(i)*historyStride}
 	l.start = l.hash
 	if a.prefs.GitAvatars != avatarOff {
 		l.avatar = l.hash
 		l.hash += avatarSize + 5
 	}
-	x := l.hash + 61
+	x := l.hash + 68
 	end := a.Width - scrollW - 3
 	n := len(c.refs)
 	more := func(count int) historyLabel {
@@ -167,14 +188,14 @@ func (a *app) historyHitAt(i, x, y int) historyHit {
 
 func (a *app) historyTarget(i, x int) historyHit {
 	c := &a.history.rows[i]
-	l := a.historyLayout(c)
+	l := a.historyLayout(i)
 	ref := -1
 	for j, label := range l.labels {
 		if x >= label.x && x < label.x+label.w {
 			ref = j
 		}
 	}
-	return historyHit{c, ref, x >= l.hash-2 && x < l.hash+58, l.more.w > 0 && x >= l.more.x && x < l.subject}
+	return historyHit{c, ref, x >= l.hash-2 && x < l.hash+65, l.more.w > 0 && x >= l.more.x && x < l.subject}
 }
 
 func (a *app) laneColor(i int) ink {
@@ -396,7 +417,7 @@ func (a *app) drawHistory(s scrollList) {
 		}
 		mid := y + s.stride/2
 		age := historyAge(now - c.when)
-		l := a.historyLayout(c)
+		l := a.historyLayout(i)
 		tint := a.laneColor(c.lane)
 		a.historySubject(l.start, mid, c.subject)
 		mid += historyMetaOffset

@@ -53,7 +53,7 @@ type welcomeLayout struct {
 	headingX                                     int
 	recent                                       scrollList
 	offset, limit                                int
-	compact                                      bool
+	compact, named                               bool
 }
 
 func (a *app) welcomeLayout() welcomeLayout {
@@ -61,7 +61,7 @@ func (a *app) welcomeLayout() welcomeLayout {
 	bar := a.barHeight()
 	middle := (a.h+bar)/2 - 8
 	center := a.w / 2
-	l := welcomeLayout{compact: a.h-bar < 306}
+	l := welcomeLayout{compact: a.h-bar < 306, named: a.h-bar >= 432}
 	if n := len(w.projects); n > 0 {
 		width := min(832, a.w-48)
 		left := (a.w - width) / 2
@@ -94,6 +94,8 @@ func (a *app) welcomeLayout() welcomeLayout {
 	l.button = box{center - 100, middle + 26, 200, 44}
 	if l.compact {
 		l.button.y -= 24
+	} else if l.named {
+		l.button.y += 26
 	}
 	l.remote = l.button
 	l.remote.y += l.button.h + 10
@@ -138,6 +140,9 @@ func (l welcomeLayout) duckCenter() (int, int) {
 	if l.compact {
 		return x, l.button.y - 58
 	}
+	if l.named {
+		return x, l.button.y - 139
+	}
 	return x, l.button.y - 88
 }
 
@@ -174,6 +179,9 @@ func (a *app) drawWelcome() {
 		a.icon(shadow, x+offset, y+offset, a.teal.mix(a.fg, 140))
 	}
 	a.logo(duck, x, y)
+	if l.named {
+		a.label(&a.heading, x-a.width(&a.heading, appName)/2, l.button.y-29, appName, a.fg)
+	}
 	button := func(id int, b box, icon symbol, label string) {
 		over := hit == id
 		base, fg := a.buttonBase(over), a.fg
@@ -195,7 +203,10 @@ func (a *app) drawWelcome() {
 	if len(w.projects) > 0 {
 		a.drawRecent(l, hit)
 	}
-	a.note(a.w-12-a.width(&a.small, appVersion), a.h-12, appVersion, a.bg)
+	// Keep the build label clear of both animated banks.
+	if l.remote.y+l.remote.h+48 < a.h {
+		a.note(a.w/2-a.width(&a.small, appVersion)/2, a.h-15, appVersion, a.dim)
+	}
 	if a.dialog == "ssh" {
 		a.drawRemoteDialog()
 		return
