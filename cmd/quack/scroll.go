@@ -117,7 +117,7 @@ func (a *app) plainEditorList() scrollList {
 	topBar := a.barHeight()
 	d := a.doc()
 	s := scrollList{
-		header: topBar, pos: &d.row, stride: a.lh, pad: codePad, height: a.contentBottom() - topBar,
+		header: topBar, pos: &d.row, stride: a.lh, pad: codePad, height: a.contentBottom() - topBar - a.findBarHeight(),
 		count: d.root.lines(), motion: &a.wheel, scrollPastEnd: a.prefs.ScrollPastEnd,
 		minimap: a.mapWidth() > 0,
 	}

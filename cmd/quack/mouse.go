@@ -123,7 +123,7 @@ const (
 func (a *app) editorRegion(x, y int) editorRegion {
 	topBar := a.barHeight()
 	switch {
-	case x < a.Width || x >= a.w || y < topBar || y >= a.contentBottom():
+	case x < a.Width || x >= a.w || y < topBar || y >= a.contentBottom()-a.findBarHeight():
 		return outsideEditor
 	case (a.revision != nil || a.workBar()) && y < topBar+revisionBar:
 		return outsideEditor

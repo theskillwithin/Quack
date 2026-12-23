@@ -35,6 +35,51 @@ type dialogLayout struct {
 	parts [partCount]box
 }
 
+// Reserve space below the document when the controls and a useful query
+// field can share a row. Short windows keep the movable compact panel.
+func (a *app) findBarHeight() int {
+	if !a.findOpen() || a.w-a.Width < 680 || a.contentBottom()-a.barHeight() < 380 || a.doc() == nil || a.doc().binary() {
+		return 0
+	}
+	field := max(36, a.fieldLine()+8)
+	h := field + 16
+	if a.dialog == "replace" {
+		h += field + 6
+	}
+	return h
+}
+
+func (a *app) findBar(h, field int) dialogLayout {
+	x, y := a.Width, a.contentBottom()-h
+	l := dialogLayout{panel: box{x, y, a.w - x, h}}
+	mid := y + 8 + field/2
+	start, end := x+44, a.w-488
+	l.parts[dismissPanel] = box{a.w - 37, mid - 15, 28, 30}
+	l.parts[caseOption] = box{a.w - 267, mid - 14, 106, 28}
+	l.parts[wordOption] = box{a.w - 155, mid - 14, 106, 28}
+	if a.finder.selection {
+		start, end = x+94, a.w-420
+	} else {
+		if a.doc().readOnly {
+			start = x + 12
+		} else {
+			l.parts[toggleReplace] = box{x + 8, mid - 15, 28, 30}
+		}
+		l.parts[prevMatch] = box{end + 6, mid - 15, 30, 30}
+		l.parts[nextMatch] = box{end + 38, mid - 15, 30, 30}
+	}
+	l.parts[queryField] = box{start, y + 8, end - start, field}
+	if a.dialog == "replace" {
+		y += field + 14
+		if !a.finder.selection {
+			l.parts[replaceOne] = box{a.w - 267, y + (field-34)/2, 106, 34}
+		}
+		l.parts[replaceEvery] = box{a.w - 155, y + (field-34)/2, 106, 34}
+		l.parts[replaceField] = box{start, y, a.w - 279 - start, field}
+	}
+	return l
+}
+
 // Use the same rectangles for drawing, pointer feedback and clicks.
 func (a *app) dialogLayout() dialogLayout {
 	var l dialogLayout
@@ -84,6 +129,9 @@ func (a *app) dialogLayout() dialogLayout {
 		}
 		return l
 	}
+	if h := a.findBarHeight(); h > 0 {
+		return a.findBar(h, fieldH)
+	}
 	w := min(458, a.w-a.Width-26)
 	h := 54 + extra
 	if !a.doc().binary() {
@@ -97,7 +145,7 @@ func (a *app) dialogLayout() dialogLayout {
 			h += 42
 		}
 	}
-	x, y := a.w-w-16, a.barHeight()+12
+	x, y := max(a.Width+10, a.editorRight()-w-8), a.barHeight()+12
 	if a.findBottom {
 		y = a.contentBottom() - h - 12
 	}
@@ -188,6 +236,13 @@ func (a *app) uncoverMatch() {
 		right, line = a.codeX()+x*a.cw-int(a.editorColumns().destination()), a.viewRow(y)
 	}
 	top := s.top() + s.pad + line*a.lh - int(s.destination())
+	if h := a.findBarHeight(); h > 0 {
+		// Expanding the bar can otherwise hide a preselected match.
+		if top < s.top()+s.height+h && top+a.lh > s.top()+s.height {
+			a.revealRow(s, line, 1)
+		}
+		return
+	}
 	b := a.dialogLayout().panel.inset(-6)
 	if right > b.x && top < b.y+b.h && top+a.lh > b.y {
 		a.findBottom = !a.findBottom
@@ -387,14 +442,27 @@ func (a *app) gotoPanel(l dialogLayout) {
 }
 
 func (a *app) findPanel(l dialogLayout) {
-	a.panel(l.panel, 10)
+	docked := a.findBarHeight() > 0
+	if docked {
+		b := l.panel
+		a.fill(b.x, b.y, b.w, b.h, a.top)
+		a.fill(b.x, b.y, b.w, 1, a.border)
+	} else {
+		a.panel(l.panel, 10)
+	}
 	if l.parts[caseOption].w != 0 {
 		a.dialogButton(caseOption, l.parts[caseOption], "Match case")
 		a.dialogButton(wordOption, l.parts[wordOption], "Whole word")
 		label := a.matchSummary().label
-		x := l.panel.x + l.panel.w - 14 - a.width(&a.ui, label)
-		if b := l.parts[wordOption]; x > b.x+b.w+8 {
-			a.text(x, b.y+b.h/2+5, label, a.dim)
+		if docked {
+			b := l.parts[caseOption]
+			label = a.fitLabel(&a.small, label, 139, ellipsisEnd)
+			a.note(b.x-10-a.width(&a.small, label), b.y+b.h/2+4, label, a.dim)
+		} else {
+			x := l.panel.x + l.panel.w - 14 - a.width(&a.ui, label)
+			if b := l.parts[wordOption]; x > b.x+b.w+8 {
+				a.text(x, b.y+b.h/2+5, label, a.dim)
+			}
 		}
 	}
 	hint := "Find in file"

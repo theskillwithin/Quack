@@ -488,7 +488,7 @@ func (a *app) drawNotice() {
 		return
 	}
 	bottom := a.contentBottom()
-	if a.gotoOpen() || a.findOpen() && a.findBottom {
+	if a.gotoOpen() || a.findOpen() && (a.findBottom || a.findBarHeight() > 0) {
 		bottom = a.dialogLayout().panel.y
 	}
 	if a.status.menu != 0 {

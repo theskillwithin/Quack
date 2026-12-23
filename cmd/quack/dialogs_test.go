@@ -251,3 +251,41 @@ func TestGoToLinePanel(t *testing.T) {
 		t.Fatal("Escape should cancel without moving the caret")
 	}
 }
+
+func TestFindBarReservesEditorSpace(t *testing.T) {
+	a := scrollApp()
+	a.w, a.h = 1100, 720
+	d := a.doc()
+	full := a.editorList()
+	line := full.pageRows() - 1
+	at := d.root.start(line)
+	d.set(cursor{at, at + 2})
+	a.prefs.ScrollSpeed = 0
+	for _, mode := range []string{"find", "replace"} {
+		a.prompt(mode)
+		s, l := a.editorList(), a.dialogLayout()
+		if s.top()+s.height != l.panel.y || l.panel.y+l.panel.h != a.contentBottom() || a.editorRegion(a.w-4, l.panel.y+2) != outsideEditor {
+			t.Fatal("find controls overlap document or minimap", mode, s, l.panel)
+		}
+		if s.pad+(line+1)*s.stride-int(s.destination()) > s.height {
+			t.Fatal("bar covered the selected text", mode)
+		}
+	}
+	clickPart(a, caseOption)
+	if !a.options.IgnoreCase {
+		t.Fatal("case button missed")
+	}
+	clickPart(a, toggleReplace)
+	if a.dialog != "find" || a.editorList().height >= full.height {
+		t.Fatal("collapsing Replace closed the bar")
+	}
+	a.w = 630
+	if a.findBarHeight() != 0 || a.editorList().height != full.height {
+		t.Fatal("compact panel reserved space")
+	}
+	a.w = 1100
+	clickPart(a, dismissPanel)
+	if a.editorList().height != full.height {
+		t.Fatal("closing Find did not restore editor height")
+	}
+}
