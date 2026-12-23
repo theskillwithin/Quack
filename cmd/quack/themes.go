@@ -48,6 +48,11 @@ var themes = []palette{
 	},
 }
 
+func (p *palette) previewFill() ink { return p.active.mix(p.blue, 40) }
+
+// The active surface is closer in brightness to the accent than the pane.
+func (p *palette) filterText() ink { return p.blue.mix(p.fg, 80) }
+
 func themeFor(name string) *palette {
 	for i := range themes {
 		if themes[i].name == name {

@@ -181,6 +181,9 @@ func (a *app) drawReplacement(span selectionSpan, rtl hebrewRuns, x, y int, tint
 		left, width := x+part.left*a.cw, (part.right-part.left)*a.cw
 		a.fill(left, y+2, width, a.lh-4, tint.opacity(42))
 		a.fill(left, y+a.lh-3, width, 1, tint)
+		// Keep the underline and gutter color, but don't render green
+		// syntax over red deletions or a muted comment over either tint.
+		a.matchInks = append(a.matchInks, matchInk{a.drawX(left), a.drawX(left + width), a.fg})
 	})
 }
 

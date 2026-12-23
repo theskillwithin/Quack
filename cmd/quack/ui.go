@@ -378,7 +378,7 @@ func (a *app) drawSidebarPane(p sidebarPane) {
 	a.drawScrollbar(a.sidebarScrollbar(s), a.Width, a.drag == p.scrollMode() || onTrack)
 	if searching && view.searchInfo != "" {
 		top := topBar + s.height
-		bottom := a.contentBottom() - a.searchOptionHeight()
+		bottom := a.contentBottom() - a.searchFooterHeight()
 		a.clip = box{0, top, a.Width, bottom - top}
 		mid := (bottom + top) / 2
 		a.fill(0, top, a.Width, a.contentBottom()-top, a.top)

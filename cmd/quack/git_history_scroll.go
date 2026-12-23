@@ -34,7 +34,9 @@ func (a *app) historyLanes(s scrollList) bool {
 		return true
 	}
 	edge := a.historyColumns()
-	last := min(len(a.history.rows)-1, s.index(s.top()+s.height))
+	// s.height may already exclude the track during drawing and hit testing.
+	bottom := a.contentBottom() - a.searchFooterHeight()
+	last := min(len(a.history.rows)-1, s.index(bottom-1))
 	for i := s.index(s.top()); i <= last; i++ {
 		if a.history.rows[i].lanes() > edge {
 			return true

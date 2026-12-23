@@ -252,7 +252,7 @@ Wrapping fits text to the pane without adding line breaks to saved or copied tex
 
 Use the arrow keys, Page Up and Page Down to move through screen rows. Shift extends your selection. Home and End stay on the current row. On the first row, Home still switches between the first nonblank character and the start. Ctrl+Home and Ctrl+End go to the ends of the file. Vim `j` and `k` and Emacs Ctrl+N and Ctrl+P follow screen rows. Line commands, adding a cursor above or below, and rectangular selection use source lines. The status bar reports source positions.
 
-Both sides of a Git comparison share the file setting. Clicking a continuation in a patch selects the source line for Git actions. In a merge, the upper panes line up with one another and Result skips alignment gaps. Clicking the wrap icon in the merge footer changes the setting for the file being resolved.
+**Split** and **Unified** comparisons wrap long lines by default so you can see edits at the ends of lines. Both sides honor the same per-file override. Opening a comparison leaves your editor settings unchanged. Clicking a continuation in a patch selects the source line for Git actions. In a merge, the upper panes line up with one another and Result skips alignment gaps. Clicking the wrap icon in the merge footer changes the setting for the file being resolved.
 
 The minimap shows wrapped rows, including continuation indents. Quack calculates the overview in the background. On very large files the scrollbar adjusts as Quack measures more rows. A jump far into a long line waits for the exact breaks. You can keep editing or move elsewhere to cancel it. Binary views keep their byte grid.
 

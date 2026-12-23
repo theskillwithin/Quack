@@ -136,7 +136,7 @@ func (a *app) layoutGuest(space int) int {
 		a.layoutTabs(space)
 		return a.tabRow.extent
 	}
-	w := clamp(a.width(&a.italic, filepath.Base(path))+tabLabel+tabEnd, 112, min(260, max(112, space/2)))
+	w := clamp(a.width(&a.italic, filepath.Base(path))+tabLabel+tabEnd, tabMin, min(260, max(tabMin, space/2)))
 	a.layoutTabs(max(0, space-w+tabOverlap))
 	x := max(0, min(a.tabRow.view.w, a.tabRow.extent)-tabOverlap)
 	a.guest = box{a.Width + x, tabTop, w, a.barHeight() - tabTop}
@@ -152,8 +152,8 @@ func (a *app) drawGuest() {
 	}
 	mid := b.y + b.h/2
 	path := a.guestFile()
-	a.tabShape(b, a.bg, a.blue.opacity(45), true)
-	a.fileIcon(b.x+19, mid, path)
+	a.tabShape(b, a.bg, true)
+	a.fileIcon(b.x+tabIcon, mid, path)
 	close := a.guestClose()
 	tint := a.dim
 	if close.has(a.mx, a.my) && !a.popupOpen() {

@@ -9,11 +9,15 @@ import (
 
 const (
 	tabTop     = 5
-	tabOverlap = 19
+	tabGutter  = 4 // breathing room at the ends of the strip
+	tabRadius  = 4
+	tabOverlap = 2*tabGutter + 1 // adjacent tabs share one border
 	tabFade    = 30
-	tabLabel   = 44 // left inset with a file icon
-	tabEnd     = 40 // close button and right slant
-	tabBadge   = 20 // Git status letter before the close button
+	tabMin     = 96 + 2*tabGutter
+	tabIcon    = tabGutter + 10
+	tabLabel   = tabIcon + 24
+	tabEnd     = tabGutter + 34 // gap, close button and right padding
+	tabBadge   = 20             // Git status letter before the close button
 )
 
 type tabArea struct {
@@ -25,7 +29,7 @@ func (t tabArea) closeBox() box {
 	if t.w < tabLabel+tabEnd {
 		return box{}
 	}
-	return box{t.x + t.w - 35, t.y + t.h/2 - 11, 22, 22}
+	return box{t.x + t.w - tabEnd + 6, t.y + t.h/2 - 11, 22, 22}
 }
 
 type tabTitle struct {
@@ -48,14 +52,14 @@ func (a *app) measureTab(title *tabTitle, t *tab, space int) {
 	if kind.badge() != "" {
 		end += tabBadge
 	}
-	w := min(space, clamp(title.width+tabLabel+end, 112, max(260, a.prefs.FontSize*16)))
+	w := min(space, clamp(title.width+tabLabel+end, tabMin, max(260, a.prefs.FontSize*16)))
 	if title.w == w && title.kind == kind {
 		return
 	}
 	title.w, title.inset, title.kind = w, tabLabel, kind
 	// On narrow windows, give the filename priority over the icon.
 	if w < tabLabel+end+min(title.width, 3*a.prefs.FontSize) {
-		title.inset = 16
+		title.inset = tabIcon + 7
 	}
 	title.label = name
 	if available := w - title.inset - end; title.width > available {
@@ -125,34 +129,35 @@ func (a *app) layoutTabs(space int) {
 	}
 }
 
-// Round the shoulders into the slanted sides and flare out at the base.
-// Drawing and picking use the same inset at each height.
-func tabInset(y, h float64) float64 {
-	corner := func(d float64) float64 {
-		if d >= 6 {
-			return 0
-		}
-		return 6 - math.Sqrt(d*(12-d))
+// Keep the shoulders rounded and the bottom flush with the document.
+// Drawing and picking share the same edge.
+func tabInset(y float64) float64 {
+	if y >= tabRadius {
+		return tabGutter
 	}
-	return 3 + 10*(1-y/h) + corner(y) - 0.5*corner(h-y)
+	return tabGutter + tabRadius - math.Sqrt(y*(2*tabRadius-y))
+}
+
+func tabContains(b box, x, y int) bool {
+	if !b.has(x, y) || y < tabTop {
+		return false
+	}
+	inset := tabInset(float64(y-b.y) + 0.5)
+	return float64(min(x-b.x, b.x+b.w-1-x))+0.5 >= inset
 }
 
 func (a *app) tabAt(x, y int) (tabArea, bool) {
-	if view := a.tabRow.view; view.w > 0 && !view.has(x, y) {
+	if view := a.tabRow.view; view.w > 0 && !view.has(x, y) || tabContains(a.guest, x, y) {
 		return tabArea{}, false
 	}
 	var hit tabArea
 	found := false
 	for _, t := range a.tabs {
-		if t.idx < 0 || !t.box.has(x, y) || y < tabTop {
+		if t.idx < 0 || !tabContains(t.box, x, y) {
 			continue
 		}
 		// Several input events can arrive before the next layout.
 		if t.idx >= len(a.Tabs) || t.idx < len(a.tabRow.titles) && a.tabRow.titles[t.idx].owner != a.Tabs[t.idx] {
-			continue
-		}
-		inset := tabInset(float64(y-t.y)+0.5, float64(t.h))
-		if float64(min(x-t.x, t.x+t.w-1-x))+0.5 < inset {
 			continue
 		}
 		// The selected tab is in front. Otherwise the left tab overlaps
@@ -174,7 +179,7 @@ func (a *app) tabBar() {
 	layout, space := layoutBar(a.w, a.Width, topBar, a.hasDrafts(), a.frameStyle())
 	extent := a.layoutGuest(space)
 	// Inactive tabs and fades stop above the divider. Only the active
-	// tab's curved base extends through it to meet the document.
+	// tab extends through it to meet the document.
 	view := a.tabRow.view
 	view.h--
 	a.clip = view
@@ -237,20 +242,20 @@ func (a *app) drawTab(b tabArea, hover bool) {
 		defer func() { a.shiftX = scroll }()
 	}
 	selected := b.idx == a.Active && a.inspection() == nil && a.review == nil
-	base, tint, text := a.pane, a.fg.opacity(19), a.dim
+	base, text := a.pane, a.dim
 	if selected {
-		base, tint, text = a.bg, a.blue.opacity(45), a.fg
+		base, text = a.bg, a.fg
 	} else if hover || a.treeMenu != nil && a.treeMenu.tab == t {
-		base, tint, text = a.hover, a.fg.opacity(23), a.fg
+		base, text = a.hover, a.fg
 	}
-	a.tabShape(b.box, base, tint, selected)
+	a.tabShape(b.box, base, selected)
 	close := b.closeBox()
 	if title.inset == tabLabel {
 		clip := a.clip
 		if close.w == 0 {
 			a.clip.w = min(clip.w, b.x+b.w-16-clip.x)
 		}
-		a.fileIcon(b.x+19, tabMid, t.Name)
+		a.fileIcon(b.x+tabIcon, tabMid, t.Name)
 		a.clip = clip
 	}
 	if close.w == 0 {
@@ -306,19 +311,17 @@ func (a *app) drawTab(b tabArea, hover bool) {
 	a.clip = clip
 }
 
-// Cache the silhouette, gradient and edge together in the glyph atlas.
+// Cache the silhouette and edge together in the glyph atlas.
 // All tabs reuse the same end caps and repeat the flat center as needed.
 func tabMasks(dpi scale, bar int) *image.Alpha {
 	w, h := dpi.px(112), dpi.px(bar)-dpi.px(tabTop)
-	img := image.NewAlpha(image.Rect(0, 0, w, 3*h))
+	img := image.NewAlpha(image.Rect(0, 0, w, 2*h))
 	s := float64(dpi)
 	for y := 0; y < h; y++ {
-		t := (float64(y) + 0.5) / float64(h)
-		shade := 1 - t*t*(3-2*t)
 		var edge [4]float64
 		for i := range edge {
 			f := (float64(y) + (float64(i)+0.5)/4) / float64(h)
-			edge[i] = tabInset(f*float64(bar-tabTop), float64(bar-tabTop)) * s
+			edge[i] = tabInset(f*float64(bar-tabTop)) * s
 		}
 		for x := 0; x < w; x++ {
 			coverage, rim := 0.0, 0.0
@@ -333,21 +336,21 @@ func tabMasks(dpi scale, bar int) *image.Alpha {
 			}
 			i := y*w + x
 			img.Pix[i] = uint8(255*coverage/4 + 0.5)
-			img.Pix[i+w*h] = uint8(255*coverage*shade/4 + 0.5)
-			img.Pix[i+2*w*h] = uint8(255*rim/4 + 0.5)
+			img.Pix[i+w*h] = uint8(255*rim/4 + 0.5)
 		}
 	}
 	return img
 }
 
-func (p *painter) tabShape(b box, base, tint ink, selected bool) {
+func (p *painter) tabShape(b box, base ink, selected bool) {
 	if p.tabMask.w == 0 {
 		p.tabMask = p.cacheMask(tabMasks(p.scale, b.y+b.h))
 	}
 	m := p.tabMask
 	d := p.drawRect(b)
-	cap := min(p.px(20), d.w/2)
-	right := min(p.px(20), d.w-cap)
+	side := p.px(tabGutter + tabRadius + 1)
+	cap := min(side, d.w/2)
+	right := min(side, d.w-cap)
 	layer := func(row, h int, c ink) {
 		v := m.y + row*d.h
 		p.emit(d.x, d.y, cap, h, m.x, v, c)
@@ -359,12 +362,13 @@ func (p *painter) tabShape(b box, base, tint ink, selected bool) {
 		p.emit(d.x+d.w-right, d.y, right, h, m.x+m.w-right, v, c)
 	}
 	layer(0, d.h, base)
-	layer(1, d.h, tint)
+	edge := p.border
 	if selected {
-		layer(2, d.h, p.blue.opacity(53))
+		edge = edge.mix(p.blue, 28)
+	}
+	layer(1, d.h, edge)
+	if selected {
 		layer(0, p.px(2), p.blue)
-	} else {
-		layer(2, d.h, p.fg.opacity(16))
 	}
 }
 

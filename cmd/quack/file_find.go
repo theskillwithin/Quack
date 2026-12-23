@@ -318,8 +318,31 @@ type findScope struct {
 }
 type findSummary struct {
 	findScope
-	label  string
-	target cursor
+	label     string
+	target    cursor
+	noMatches bool // true only for a completed count
+}
+
+// A preview points to the next hit without moving the document's caret.
+func (f findSummary) preview() bool {
+	return !f.target.empty() && f.target != (cursor{f.selection.lo(), f.selection.hi()})
+}
+
+func (f findSummary) countLabel() string {
+	if f.preview() {
+		return "Next · " + f.label
+	}
+	return f.label
+}
+
+// Use the replacement operation's test even when a file is too large to
+// count matches, or the selection overlaps a previous match.
+func (a *app) replaceOneLabel() string {
+	d, q := a.doc(), a.findQuery()
+	if q != "" && !a.textMatcher(q).matches(d.root, d.main()) {
+		return "Find next"
+	}
+	return "Replace"
 }
 
 func (a *app) matchSummary() findSummary {
@@ -363,6 +386,11 @@ func (a *app) matchSummary() findSummary {
 	case current > 0:
 		result.target = cursor{c.lo(), c.hi()}
 		result.label = strconv.Itoa(current) + " of " + strconv.Itoa(total)
+	case !result.scoped && result.matcher.matches(d.root, c):
+		// A manually selected overlapping match has no ordinal in the
+		// non-overlapping scan used by Replace all.
+		result.target = cursor{c.lo(), c.hi()}
+		result.label = matchLabel(total)
 	case !result.scoped && total > 1:
 		result.label = strconv.Itoa(max(1, next)) + " of " + strconv.Itoa(total)
 	default:
@@ -371,6 +399,7 @@ func (a *app) matchSummary() findSummary {
 	if result.scoped {
 		result.target = cursor{}
 	}
+	result.noMatches = err == nil && total == 0
 	a.finder.summary = result
 	return result
 }

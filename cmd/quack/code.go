@@ -182,13 +182,18 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 		q = ""
 	}
 	find := a.findOpen() && active
-	var target cursor
+	var target, selected cursor
+	at := d.main().Head
 	if find {
 		target = a.matchSummary().target
+		selected = cursor{d.main().lo(), d.main().hi()}
+		if !target.empty() {
+			at = target.lo()
+		}
 		q = a.field.text
 	}
 	m := a.textMatcher(q)
-	act := t.prefix(d.main().Head).lines
+	act := t.prefix(at).lines
 	// Allow one pixel either side for fractional scroll at the clip edge.
 	h := a.changes.open
 	sourceLine := h.sourceLine
@@ -325,8 +330,7 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 				rtl.spans(selectionSpan{first, first + width}, func(part selectionSpan) {
 					start, w := x+part.left*a.cw, (part.right-part.left)*a.cw
 					hit := cursor{from + k, from + after}
-					activeHit := find && (target == hit || hit.lo() == d.main().lo() && hit.hi() == d.main().hi())
-					a.drawMatch(start, y, w, activeHit)
+					a.drawMatch(start, y, w, hit == selected, hit == target)
 				})
 				first += width
 				measured, j = after, after
@@ -540,18 +544,22 @@ type matchInk struct {
 	color       ink
 }
 
-// The active match is solid. Others add an edge, so neither depends on
-// telling two tints apart.
-func (a *app) drawMatch(x, y, w int, active bool) {
+// The outlined preview is where Find will land. Only the solid selection
+// can be replaced immediately. Other hits keep their underline.
+func (a *app) drawMatch(x, y, w int, selected, target bool) {
 	if w <= 0 {
 		return
 	}
-	fill, text := a.match, a.fg
-	if active {
-		fill, text = a.blue, a.bg
-	}
-	a.fill(x, y, w, a.lh, fill)
-	if !active {
+	text := a.fg
+	switch {
+	case selected:
+		a.fill(x, y, w, a.lh, a.blue)
+		text = a.bg
+	case target:
+		a.fill(x-2, y, w+4, a.lh, a.blue)
+		a.fill(x, y+2, w, a.lh-4, a.previewFill())
+	default:
+		a.fill(x, y, w, a.lh, a.match)
 		a.fill(x, y+a.lh-2, w, 2, a.gold)
 	}
 	a.matchInks = append(a.matchInks, matchInk{a.drawX(x), a.drawX(x + w), text})
@@ -567,7 +575,9 @@ func (a *app) colorMatches(from int) {
 	for i := min(from, len(a.list)); i < len(a.list); i++ {
 		q := &a.list[i]
 		mid := int(q.x) + int(q.w)/2
-		for _, m := range a.matchInks {
+		// The last fill is on top. A Find hit can cover a changed word.
+		for j := len(a.matchInks) - 1; j >= 0; j-- {
+			m := a.matchInks[j]
 			if mid >= m.left && mid < m.right {
 				q.color = m.color
 				break

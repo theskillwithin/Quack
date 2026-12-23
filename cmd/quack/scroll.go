@@ -188,9 +188,9 @@ func (a *app) sidebarStride() int {
 
 func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 	row := a.searchRow()
-	topBar := row.y + row.h + a.syncHeight()
+	topBar := row.y + row.h + a.syncHeight() + a.searchFilters().h
 	entryH := a.sidebarStride()
-	s := scrollList{header: topBar, pos: &a.TreeRow, stride: entryH, pad: treePad, height: a.contentBottom() - topBar - a.searchOptionHeight(), count: len(a.entries), motion: &a.sideMotion}
+	s := scrollList{header: topBar, pos: &a.TreeRow, stride: entryH, pad: treePad, height: a.contentBottom() - topBar - a.searchFooterHeight(), count: len(a.entries), motion: &a.sideMotion}
 	if view := a.sidebarResults(); view != nil {
 		s.pos = &view.resultRow
 		s.count = len(view.results)
@@ -203,11 +203,18 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 	} else if h := a.history; h != nil {
 		s.pos, s.count = &h.row, len(h.rows)
 		s.stride = max(historyRowHeight, a.fieldLine()+19)
-		s.tall, s.extra = h.selected, a.historyExtra()
 		if !a.compactHistory() {
 			s.inset = gitHeaderHeight
 		}
 		s.height -= s.inset
+		// Keep a full line of author and hash on every commit when we
+		// can still show at least 14 of them. Otherwise expand on focus.
+		if s.height >= 14*historyFullRow {
+			s.stride = max(s.stride, historyFullRow)
+		}
+		if s.stride < historyFullRow {
+			s.tall, s.extra = h.selected, a.historyExtra()
+		}
 		if a.historyLanes(s) {
 			s.height -= historyTrackHeight
 		}

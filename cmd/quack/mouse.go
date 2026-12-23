@@ -360,18 +360,20 @@ func (a *app) mouse(e event) {
 	searchRow := a.searchRow()
 	sideTabs := a.sidebarTabs()
 	treeTop := searchRow.y + searchRow.h
-	if e.kind == evDown && e.button == 1 && e.x < a.Width && e.y >= a.contentBottom()-a.searchOptionHeight() && e.y < a.contentBottom() && !a.popupOpen() && !a.confirming() {
-		if e.y < a.contentBottom()-searchControlsHeight {
+	if e.kind == evDown && e.button == 1 && e.x < a.Width-splitGrab && !a.popupOpen() && !a.confirming() {
+		if a.searchFilters().has(e.x, e.y) {
+			if e.x >= 6 && e.x < 110 {
+				a.toggleSearch(e.x < 58)
+			}
+			a.focus = "search"
+			return
+		}
+		if e.y >= a.contentBottom()-a.searchFooterHeight() && e.y < a.contentBottom() {
 			if a.sidebarResults() == &a.resultList {
 				a.jump(a.resultSelect)
 			}
 			return
 		}
-		if e.x < 122 {
-			a.toggleSearch(e.x < 56)
-		}
-		a.focus = "search"
-		return
 	}
 	if e.kind == evDown && !sideTabs.has(e.x, e.y) && (!searchRow.has(e.x, e.y) || e.x >= a.Width-splitGrab) {
 		// Dismissing a popup can restore the previously focused search field.
@@ -548,7 +550,7 @@ func (a *app) mouse(e event) {
 		case y < topBar && a.strip.hit(x, y) != noButton:
 			icon = cursorHand
 		case y < topBar:
-			if _, ok := a.tabAt(x, y); ok || a.guest.has(x, y) {
+			if _, ok := a.tabAt(x, y); ok || tabContains(a.guest, x, y) {
 				icon = cursorHand
 			}
 		}
@@ -754,7 +756,7 @@ func (a *app) mouse(e event) {
 		return
 	}
 	if y < topBar {
-		if a.guest.has(x, y) {
+		if tabContains(a.guest, x, y) {
 			a.guestPress(e)
 			return
 		}
@@ -960,9 +962,11 @@ func (a *app) dialogMouse(e event, oldX, oldY int, action func(dialogPart)) bool
 		a.stopScroll()
 		a.paint = true
 		if id == queryField || id == replaceField {
-			a.focus = "dialog"
 			if id == replaceField {
 				a.focus = "replacement"
+				a.uncoverMatch()
+			} else {
+				a.focus = "dialog"
 			}
 			a.clickInput(a.form(), l.textBox(id), e)
 		} else {

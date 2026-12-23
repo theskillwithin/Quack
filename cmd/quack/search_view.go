@@ -17,8 +17,29 @@ func (a *app) drawSearchResult(view *resultList, i, mid int, wrap bool) {
 	if !view.quickResults && !v.group {
 		left := a.excerptLeft(v)
 		if v.line > 0 {
-			number := strconv.Itoa(v.line)
-			a.note(left-11-a.width(&a.small, number), mid+4, number, a.dim)
+			// Connect hits on one source line without merging their jump
+			// targets. Repeat the number when the first row scrolls away.
+			prev, next := view.sameLine(i, i-1), view.sameLine(i, i+1)
+			step := a.sidebarStride()
+			if !prev || mid-step < a.clip.y {
+				number := strconv.Itoa(v.line)
+				a.note(left-15-a.width(&a.small, number), mid+4, number, a.dim)
+			}
+			if prev || next {
+				x, top := left-10, mid-step/2
+				end := top + step
+				if wrap {
+					end += searchDetailLine
+				}
+				if !prev {
+					top = mid
+				}
+				if !next {
+					end = mid + 1
+				}
+				a.fill(x, top, 1, end-top, a.thumb)
+				a.fill(x, mid, 4, 1, a.dim)
+			}
 		}
 		if wrap {
 			a.drawExcerptLines(v, left, mid+5, right-left, 2)
@@ -68,6 +89,29 @@ func (a *app) drawSearchResult(view *resultList, i, mid int, wrap bool) {
 	}
 }
 
+func (v *resultList) sameLine(i, j int) bool {
+	if i < 0 || i >= len(v.results) || j < 0 || j >= len(v.results) {
+		return false
+	}
+	l, r := v.results[i], v.results[j]
+	return !l.group && !r.group && l.line > 0 && l.line == r.line && l.path == r.path
+}
+
+// Results for a given line arrive together, in column order.
+func (v *resultList) linePosition() (index, count int) {
+	if v == nil || !v.sameLine(v.resultSelect, v.resultSelect) {
+		return 0, 0
+	}
+	first, last := v.resultSelect, v.resultSelect
+	for v.sameLine(first, first-1) {
+		first--
+	}
+	for v.sameLine(last, last+1) {
+		last++
+	}
+	return v.resultSelect - first + 1, last - first + 1
+}
+
 // Quick Open accepts letters in order, even across gaps. Keep each display
 // unit intact when the matching letter has combining marks or an emoji.
 func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) {
@@ -94,18 +138,24 @@ func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) 
 	p.label(&p.files, x, baseline, name[start:], last)
 }
 
-// Lead with a word or two for orientation, then spend the rest of the row
-// on what follows the hit.
 func (p *painter) drawExcerpt(v result, x, baseline, right int) {
 	before, hit, after := v.excerptParts()
 	hit = p.fitName(&p.strong, hit, right-x)
 	room := right - x - p.width(&p.strong, hit)
-	left := max(room*2/5, room-p.width(&p.ui, after))
-	// Show a short line from its start rather than drop a few letters.
-	if w := p.width(&p.ui, before); w <= room*3/5 {
-		left = max(left, w)
+	// Keep one end intact when the other still gets a third of the space.
+	// If both ends are long, keep the words leading into the match and
+	// leave room for the rest of its identifier, e.g. welcome_remote.go.
+	head, tail := p.width(&p.ui, before), p.width(&p.ui, after)
+	left := room * 2 / 3
+	if tail > left {
+		suffix, _, _ := strings.Cut(after, " ")
+		left = clamp(room-p.width(&p.ui, suffix+"…"), room*2/5, left)
+	} else if v.clipped || head > left {
+		left = room - tail
 	}
-	before = p.excerptPrefix(before, left)
+	if v.clipped || head > left {
+		before = p.excerptPrefix(before, left)
+	}
 	x = p.label(&p.ui, x, baseline, before, p.dim)
 	x = p.label(&p.strong, x, baseline, hit, p.searchHit)
 	p.label(&p.ui, x, baseline, p.fitLabel(&p.ui, after, right-x, ellipsisEnd), p.dim)
@@ -134,7 +184,11 @@ func (v result) excerptParts() (string, string, string) {
 	if v.clipped {
 		before = "…" + before
 	}
-	return before, v.preview[start:end], v.preview[end:]
+	after := v.preview[end:]
+	if v.continues {
+		after += "…"
+	}
+	return before, v.preview[start:end], after
 }
 
 // A fixed-height detail keeps the selected hit in context without moving
@@ -150,7 +204,7 @@ func (a *app) excerptLeft(v result) int {
 	if v.line == 0 {
 		return 36
 	}
-	return max(43, a.width(&a.small, strconv.Itoa(v.line))+18)
+	return max(41, a.width(&a.small, strconv.Itoa(v.line))+22)
 }
 
 // Without room for the detail, the selected match takes a second line.
@@ -185,7 +239,13 @@ func (a *app) searchDetail() (result, int) {
 	// Take the leftover space so the last result above isn't cut in half.
 	row := a.searchRow()
 	rows := a.contentBottom() - searchControlsHeight - searchDetailHeight - row.y - row.h - a.syncHeight() - treePad
-	return v, searchDetailHeight + max(0, rows)%a.sidebarStride()
+	height := searchDetailHeight
+	// On a tall desktop reserve three lines of context for long hits.
+	if rows >= 24*a.sidebarStride()+searchDetailLine {
+		height += searchDetailLine
+		rows -= searchDetailLine
+	}
+	return v, height + max(0, rows)%a.sidebarStride()
 }
 
 func (a *app) drawSearchDetail(v result, y, height int) {
@@ -197,8 +257,15 @@ func (a *app) drawSearchDetail(v result, y, height int) {
 	y += (height - searchDetailHeight - extra*searchDetailLine) / 2
 	room := a.Width - 24
 	location := v.path + ":" + strconv.Itoa(v.line)
+	if index, count := a.sidebarResults().linePosition(); count > 1 {
+		label := strconv.Itoa(index) + " of " + strconv.Itoa(count) + " on line"
+		if width := a.width(&a.small, label); room-width > 96 {
+			a.note(12+room-width, y+17, label, a.dim)
+			room -= width + 12
+		}
+	}
 	a.note(12, y+17, a.fitName(&a.small, location, room), a.blue)
-	a.drawExcerptLines(v, 12, y+37, room, 2+extra)
+	a.drawExcerptLines(v, 12, y+37, a.Width-24, 2+extra)
 	a.full()
 }
 

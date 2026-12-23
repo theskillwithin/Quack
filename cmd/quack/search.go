@@ -142,6 +142,7 @@ type result struct {
 	pos, length, line int
 	previewAt         int
 	group, clipped    bool
+	continues         bool
 	problem           string
 }
 
@@ -154,13 +155,12 @@ const excerptSize = 180
 const excerptWindow = excerptSize + 2*maxEmojiBytes
 
 func excerpt(b []byte, off int) string {
-	text, _, _ := matchExcerpt(b, off, 0)
-	return strings.TrimSpace(text)
+	return strings.TrimSpace(matchExcerpt(b, off, 0).preview)
 }
 
 // Preserve the exact hit inside the displayed line. Searching the excerpt
 // again would highlight the first occurrence on every row of a repeated hit.
-func matchExcerpt(b []byte, off, length int) (string, int, bool) {
+func matchExcerpt(b []byte, off, length int) result {
 	off = clamp(off, 0, len(b))
 	start := bytes.LastIndexByte(b[:off], 10) + 1
 	end := bytes.IndexByte(b[off:], 10)
@@ -194,11 +194,23 @@ func matchExcerpt(b []byte, off, length int) (string, int, bool) {
 			hi = i
 		}
 	}
+	// The preview can fit the entire buffer and still end mid-word.
+	// Trim only the partial word after the hit, never the hit itself.
+	more := len(bytes.TrimSpace(data[hi:])) > 0
+	if more && length > 0 && hi > off+length && data[hi] != ' ' && data[hi] != '\t' {
+		tail := data[off+length : hi]
+		if space := bytes.LastIndexAny(tail, " \t"); space > len(tail)/2 {
+			hi = off + length + space
+		}
+	}
 	before := strings.TrimLeftFunc(strings.ToValidUTF8(string(data[lo:off]), "?"), unicode.IsSpace)
 	rest := strings.ToValidUTF8(string(data[off:hi]), "?")
 	trimmed := strings.TrimRightFunc(rest, unicode.IsSpace)
 	rest = rest[:min(len(rest), max(len(trimmed), length))]
-	return strings.ReplaceAll(before+rest, "\t", " "), len(before), len(bytes.TrimSpace(data[:lo])) > 0
+	return result{
+		preview: strings.ReplaceAll(before+rest, "\t", " "), previewAt: len(before), length: length,
+		clipped: len(bytes.TrimSpace(data[:lo])) > 0, continues: more,
+	}
 }
 
 // rg prefixes names with ./ or .\ depending on the host. Keep ordinary Unix
@@ -305,9 +317,10 @@ func searchProject(ctx context.Context, root, query string, dirty map[string]*tr
 	}
 	count := 0
 	emit := func(name string, pos, length, number int, b []byte, off int) bool {
-		line, at, clipped := matchExcerpt(b, off, length)
+		r := matchExcerpt(b, off, length)
+		r.path, r.pos, r.line = name, pos, number
 		count++
-		if !send(result{path: name, pos: pos, length: length, line: number, preview: line, previewAt: at, clipped: clipped}) {
+		if !send(r) {
 			return false
 		}
 		if count >= maxResults {

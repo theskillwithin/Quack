@@ -190,7 +190,7 @@ func TestTabOverlapAndClipping(t *testing.T) {
 	left, right := a.tabs[0], a.tabs[1]
 	x := (left.x + left.w + right.x) / 2
 	if _, ok := a.tabAt(x, tabTop); ok {
-		t.Fatal("gap between slanted sides should not pick a tab")
+		t.Fatal("gap between rounded corners should not pick a tab")
 	}
 	for _, active := range []int{0, 1} {
 		a.activate(active)
@@ -216,10 +216,24 @@ func TestTabOverlapAndClipping(t *testing.T) {
 	}
 }
 
+func TestPreviewTabGutter(t *testing.T) {
+	a := tabApp(t, 500)
+	last := a.tabs[len(a.tabs)-1]
+	a.guest = box{last.x + last.w - tabOverlap, tabTop, tabMin, bar - tabTop}
+	// The invisible padding of the preview still covers the previous tab.
+	x := a.guest.x + tabGutter - 1
+	if hit, ok := a.tabAt(x, tabMid); !ok || hit.idx != last.idx {
+		t.Fatal("preview intercepted the previous tab's trailing edge")
+	}
+	if _, ok := a.tabAt(x+1, tabMid); ok || !tabContains(a.guest, x+1, tabMid) {
+		t.Fatal("preview should own the shared border")
+	}
+}
+
 func TestTabMasks(t *testing.T) {
 	for _, dpi := range []scale{1, 163.0 / 96, 2} {
 		img := tabMasks(dpi, bar)
-		w, h := img.Stride, img.Rect.Dy()/3
+		w, h := img.Stride, img.Rect.Dy()/2
 		partial := false
 		for i, alpha := range img.Pix[:w*h] {
 			partial = partial || alpha > 0 && alpha < 255
@@ -227,9 +241,9 @@ func TestTabMasks(t *testing.T) {
 				t.Fatal("asymmetric tab edges")
 			}
 		}
-		gradient := img.Pix[w*h : 2*w*h]
-		if !partial || gradient[w/2] < 250 || gradient[len(gradient)-w/2] > 5 {
-			t.Fatal("missing antialiasing or gradient", dpi)
+		edge := img.Pix[w*h:]
+		if !partial || edge[w/2] != 255 || edge[len(edge)-w/2] != 0 {
+			t.Fatal("expected antialiased corners and an open bottom edge", dpi)
 		}
 	}
 }

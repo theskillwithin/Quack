@@ -101,6 +101,29 @@ func TestHistorySelectedSubject(t *testing.T) {
 	}
 }
 
+func TestDesktopHistoryDetails(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h = 320, 1000
+	a.ui = a.small
+	a.history = &gitHistory{columns: 1, rows: []historyCommit{
+		{subject: "Short"}, {subject: strings.Repeat("a longer title ", 4)},
+	}}
+	s := a.sidebarList()
+	x := a.historyLayout(1).hash
+	if !a.historyHitAt(1, x, s.historyMetaLine(1)).hash || a.historyHitAt(1, x, s.historyMetaLine(1)-historyWrap).hash {
+		t.Fatal("only the metadata on the third line should copy a hash")
+	}
+	a.history.selected = 1
+	if a.sidebarList().rowTop(2) != s.rowTop(2) {
+		t.Fatal("selecting a long subject moved the next commit")
+	}
+	a.h, a.history.selected = 640, 0
+	if a.historyHitAt(1, x, a.sidebarList().historyMetaLine(1)).hash {
+		t.Fatal("the second line of the subject should not copy a hidden hash")
+	}
+}
+
 func TestHistoryTextClearsForks(t *testing.T) {
 	a := scrollApp()
 	a.Width = 320
@@ -224,5 +247,37 @@ func TestHistoryGraphClipsLanes(t *testing.T) {
 		if int(q.x) != historyGraphX+i*historyStride-1 || q.color != a.laneColor(70+i) {
 			t.Fatalf("lane %d drawn at wrong position or color: %+v", 70+i, q)
 		}
+	}
+}
+
+func TestHistoryRevealsExpandedRow(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h, a.focus = 320, 460, "tree"
+	h := &gitHistory{columns: 1, rows: make([]historyCommit, 30)}
+	a.history = h
+	h.rows[len(h.rows)-1].subject = strings.Repeat("long subject ", 8)
+	a.historyKey(event{key: "End"})
+	s := a.sidebarList()
+	bottom := s.rowTop(h.selected+1) + s.pad
+	if visible := int(s.destination()) + s.height; bottom > visible {
+		t.Fatalf("expanded selection clipped by %d pixels", bottom-visible)
+	}
+}
+
+func TestHistoryGraphAtBottom(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h = 320, 460
+	h := &gitHistory{columns: 7, rows: make([]historyCommit, 30)}
+	a.history = h
+	s := a.sidebarList()
+	// Expose just the top of the fork so the track covers that row.
+	a.h += s.origin() + 8*s.stride + 1 - (s.top() + s.height)
+	s = a.sidebarList()
+	h.rows[8].lane = 5
+	rows := a.sidebarList()
+	if rows.height != s.height-historyTrackHeight || !a.historyLanes(rows) {
+		t.Fatal("graph scrollbar disappeared after reserving its own space")
 	}
 }

@@ -193,7 +193,11 @@ func (a *app) drawStatus() {
 		if a.review != nil {
 			a.note(x+10, mid+4, a.fitName(&a.small, a.review.item.name, right-x-24), a.dim)
 		} else if v := a.inspection(); v != nil && v.selected >= 0 {
-			a.note(x+10, mid+4, a.fitName(&a.small, v.paths[v.selected], right-x-24), a.dim)
+			name := v.paths[v.selected]
+			if len(v.id) >= 7 {
+				name += " @ " + v.id[:7]
+			}
+			a.note(x+10, mid+4, a.fitName(&a.small, name, right-x-24), a.dim)
 		} else if a.git.dirty {
 			a.note(x+10, mid+4, "Changes in project", a.gitChanged)
 		} else {
@@ -205,6 +209,12 @@ func (a *app) drawStatus() {
 	s.fileInfo(d)
 	measure := func(text string) int { return a.width(&a.small, text) }
 	pos, detail := d.cursorStatus()
+	if a.findOpen() {
+		if f := a.matchSummary(); f.preview() {
+			x, y := d.root.xy(f.target.lo(), d.indent.size())
+			pos, detail = fmt.Sprintf("Next match · Ln %d, Col %d", y+1, x+1), ""
+		}
+	}
 	width := measure(pos) + 18
 	minLeft := 116
 	if a.git.branch != "" {

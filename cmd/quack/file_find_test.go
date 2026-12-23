@@ -249,3 +249,21 @@ func TestFindSummaryTracksScopeAndSelection(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestReplaceLabelWithoutOrdinal(t *testing.T) {
+	a := scrollApp()
+	d := a.doc()
+	a.field.set("ana")
+	for _, text := range []string{"banana", "banana" + strings.Repeat(" ", 1<<20)} {
+		d.root = tiny(text)
+		d.version++
+		d.set(cursor{3, 6})
+		if a.replaceOneLabel() != "Replace" || a.matchSummary().preview() {
+			t.Fatal("an overlapping match can be replaced even without an ordinal")
+		}
+		d.set(point(3))
+		if a.replaceOneLabel() != "Find next" {
+			t.Fatal("an empty selection cannot be replaced")
+		}
+	}
+}

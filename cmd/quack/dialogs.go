@@ -34,13 +34,12 @@ type dialogLayout struct {
 	panel box
 	parts [partCount]box
 	count int // room for the match count at the end of the query
-	steps int // room past the query for arrows inside its frame
 }
 
 // Reserve space below the document when the controls and a useful query
 // field can share a row. Short windows keep the movable compact panel.
 func (a *app) findBarHeight() int {
-	if !a.findOpen() || a.w-a.Width < 680 || a.contentBottom()-a.barHeight() < 380 || a.doc() == nil || a.doc().binary() {
+	if !a.findOpen() || a.w-a.Width < 580 || a.contentBottom()-a.barHeight() < 380 || a.doc() == nil || a.doc().binary() {
 		return 0
 	}
 	field := max(36, a.fieldLine()+8)
@@ -54,15 +53,24 @@ func (a *app) findBarHeight() int {
 func (a *app) findBar(h, field int) dialogLayout {
 	x, y := a.Width, a.contentBottom()-h
 	l := dialogLayout{panel: box{x, y, a.w - x, h}}
+	// Keep the count and actions near the query on wide displays.
+	margin := max(0, (l.panel.w-920)/2)
+	x += margin
 	mid := y + 8 + field/2
-	// Both fields end where the options and the Replace buttons begin. The
-	// arrows sit inside the query's frame.
-	edge := a.w - 279
-	start, end := x+44, edge-66
-	l.count = 110
-	l.parts[dismissPanel] = box{a.w - 37, mid - 15, 28, 30}
-	l.parts[caseOption] = box{a.w - 267, mid - 14, 106, 28}
-	l.parts[wordOption] = box{a.w - 155, mid - 14, 106, 28}
+	// The query and its two navigation buttons share the replacement
+	// field's width. Keep the options aligned with the editing actions.
+	button := 106
+	l.count = 120
+	if l.panel.w < 680 {
+		button, l.count = 96, 96
+	}
+	second := a.w - margin - 49 - button
+	first := second - 6 - button
+	edge := first - 12
+	start, end := x+44, edge-74
+	l.parts[dismissPanel] = box{a.w - margin - 37, mid - 15, 28, 30}
+	l.parts[caseOption] = box{first, mid - 14, button, 28}
+	l.parts[wordOption] = box{second, mid - 14, button, 28}
 	if a.finder.selection {
 		start, end = x+94, edge
 	} else {
@@ -71,17 +79,16 @@ func (a *app) findBar(h, field int) dialogLayout {
 		} else {
 			l.parts[toggleReplace] = box{x + 8, mid - 15, 28, 30}
 		}
-		l.steps = edge - end
-		l.parts[prevMatch] = box{end, mid - 15, 30, 30}
-		l.parts[nextMatch] = box{end + 32, mid - 15, 30, 30}
+		l.parts[prevMatch] = box{end + 7, mid - 16, 32, 32}
+		l.parts[nextMatch] = box{end + 42, mid - 16, 32, 32}
 	}
 	l.parts[queryField] = box{start, y + 8, end - start, field}
 	if a.dialog == "replace" {
 		y += field + 14
 		if !a.finder.selection {
-			l.parts[replaceOne] = box{a.w - 267, y + (field-34)/2, 106, 34}
+			l.parts[replaceOne] = box{first, y + (field-34)/2, button, 34}
 		}
-		l.parts[replaceEvery] = box{a.w - 155, y + (field-34)/2, 106, 34}
+		l.parts[replaceEvery] = box{second, y + (field-34)/2, button, 34}
 		l.parts[replaceField] = box{start, y, edge - start, field}
 	}
 	return l
@@ -206,11 +213,11 @@ func (l *dialogLayout) hit(x, y int) dialogPart {
 func (l *dialogLayout) textBox(id dialogPart) box {
 	b := l.parts[id]
 	pad := 10
-	if id == queryField && l.parts[toggleReplace].w > 0 && b.w >= 152 {
-		pad = 32
-	}
 	if id == queryField {
 		b.w -= l.count
+		if l.parts[toggleReplace].w > 0 && b.w >= 152 {
+			pad = 32
+		}
 	}
 	return box{b.x + pad, b.y + 2, b.w - pad - 9, b.h - 4}
 }
@@ -221,11 +228,21 @@ func (a *app) confirming() bool {
 	return a.dialog == "restoreRevision" || a.dialog == "stage" || a.dialog == "close" || a.dialog == "trash" || a.dialog == "switch" || a.dialog == "keepBranch"
 }
 
-// Keep the panel in place while stepping through matches. Only move it
-// to the opposite edge when it would cover the current selection.
+// Keep the panel in place unless it covers the hit. When the user enters
+// the replacement field, reveal the preview without changing the selection.
 func (a *app) uncoverMatch() {
 	d := a.doc()
-	if d == nil || d.main().empty() {
+	if d == nil {
+		return
+	}
+	hit := d.main()
+	preview := false
+	if a.focus == "replacement" {
+		if f := a.matchSummary(); f.preview() {
+			hit, preview = f.target, true
+		}
+	}
+	if hit.empty() {
 		return
 	}
 	s := a.editorList()
@@ -234,7 +251,7 @@ func (a *app) uncoverMatch() {
 		right, line = a.codeRight(), d.hexOffset()/d.hexCols
 	} else if a.handlers == &wrappedEditor {
 		w := a.wrapGrid()
-		at := d.main().hi()
+		at := hit.hi()
 		row, ready := a.wrapPosition(w, at)
 		if !ready {
 			return
@@ -242,8 +259,19 @@ func (a *app) uncoverMatch() {
 		seg := w.segment(row, a.wrapSide())
 		right, line = a.codeX()+(seg.indent+seg.cells(at))*a.cw, row
 	} else {
-		x, y := d.root.xy(d.main().hi(), d.indent.size())
-		right, line = a.codeX()+x*a.cw-int(a.editorColumns().destination()), a.viewRow(y)
+		size := d.indent.size()
+		x, y := d.root.xy(hit.hi(), size)
+		columns := a.editorColumns()
+		if preview {
+			start, _ := d.root.xy(hit.lo(), size)
+			directions := d.root.lineDirections(y, size)
+			left, end := directions.edge(start), directions.edge(x)
+			a.revealRange(columns, min(left, end)*a.cw, max(left, end)*a.cw, 1)
+		}
+		right, line = a.codeX()+x*a.cw-int(columns.destination()), a.viewRow(y)
+	}
+	if preview {
+		a.revealRow(s, line, 2)
 	}
 	top := s.top() + s.pad + line*a.lh - int(s.destination())
 	if h := a.findBarHeight(); h > 0 {
@@ -350,7 +378,11 @@ func (a *app) disabledPart(id dialogPart) bool {
 		_, ok := a.lineTarget()
 		return !ok
 	}
-	return (id == prevMatch || id == nextMatch || id == replaceOne || id == replaceEvery) && a.findQuery() == ""
+	switch id {
+	case prevMatch, nextMatch, replaceOne, replaceEvery:
+		return a.findQuery() == "" || a.matchSummary().noMatches
+	}
+	return false
 }
 
 func (a *app) dialogButton(id dialogPart, b box, label string) {
@@ -361,7 +393,7 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 	switch id {
 	case caseOption, wordOption:
 		if id == caseOption && !a.options.IgnoreCase || id == wordOption && a.options.WholeWord {
-			bg, fg = a.active, a.blue
+			bg, fg = a.active, a.filterText()
 		}
 	case closeSave, jumpLine, replaceOne, connectRemote:
 		bg, fg = a.blue, a.bg
@@ -380,7 +412,13 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 	if (a.confirming() || a.dialog == "ssh" && a.focus == "button") && a.closeFocus == id && id != closeSave && !disabled {
 		a.focusRing(b, 6)
 	}
-	if disabled {
+	if a.dialog == "ssh" && id == closeCancel && !over {
+		a.rounded(b, 6, a.border)
+		a.rounded(b.inset(1), 5, a.top)
+	} else if disabled && id == connectRemote {
+		a.rounded(b, 6, a.pane.mix(a.fg, 24))
+		fg = a.muted
+	} else if disabled {
 		// An outline, like Commit before there is anything to commit.
 		a.rounded(b, 6, a.border)
 		a.rounded(b.inset(1), 5, a.pane)
@@ -404,11 +442,7 @@ func (a *app) dialogField(l dialogLayout, id dialogPart, placeholder string) {
 			edge = a.red
 		}
 	}
-	frame := b
-	if id == queryField {
-		frame.w += l.steps
-	}
-	a.well(frame, 6, edge, focused)
+	a.well(b, 6, edge, focused)
 	text := l.textBox(id)
 	if text.x-b.x > 10 {
 		a.icon(iconSearch, b.x+17, b.y+b.h/2, a.dim)
@@ -423,10 +457,7 @@ func (a *app) dialogIcon(id dialogPart, b box, icon symbol) {
 	} else {
 		over := b.has(a.mx, a.my)
 		step := id == prevMatch || id == nextMatch
-		if step {
-			color = a.fg
-		}
-		if over || step && a.findBarHeight() == 0 {
+		if over || step {
 			color = a.fg
 			a.buttonFace(b.inset(1), 6, a.buttonBase(over), over && a.dialogPressed == id)
 		}
@@ -475,7 +506,7 @@ func (a *app) findPanel(l dialogLayout) {
 		a.dialogButton(caseOption, l.parts[caseOption], "Match case")
 		a.dialogButton(wordOption, l.parts[wordOption], "Whole word")
 		if !docked {
-			label := a.matchSummary().label
+			label := a.matchSummary().countLabel()
 			x := l.panel.x + l.panel.w - 14 - a.width(&a.ui, label)
 			if b := l.parts[wordOption]; x > b.x+b.w+8 {
 				a.text(x, b.y+b.h/2+5, label, a.dim)
@@ -484,7 +515,7 @@ func (a *app) findPanel(l dialogLayout) {
 	}
 	hint := "Find in file"
 	if a.finder.selection {
-		a.note(l.panel.x+13, l.parts[queryField].y+l.parts[queryField].h/2+4, "Selection", a.blue)
+		a.note(l.parts[queryField].x-74, l.parts[queryField].y+l.parts[queryField].h/2+4, "Selection", a.blue)
 		hint = "Find"
 	} else if a.finder.hex {
 		a.note(l.panel.x+11, l.parts[queryField].y+l.parts[queryField].h/2+4, "HEX", a.blue)
@@ -495,7 +526,11 @@ func (a *app) findPanel(l dialogLayout) {
 	a.dialogField(l, queryField, hint)
 	if l.count > 0 {
 		b := l.parts[queryField]
-		label := a.fitLabel(&a.small, a.matchSummary().label, l.count-14, ellipsisEnd)
+		summary := a.matchSummary()
+		label := summary.countLabel()
+		if a.width(&a.small, label) > l.count-14 {
+			label = a.fitLabel(&a.small, summary.label, l.count-14, ellipsisEnd)
+		}
 		a.note(b.x+b.w-12-a.width(&a.small, label), b.y+b.h/2+4, label, a.dim)
 	}
 	toggle := iconRight
@@ -503,7 +538,7 @@ func (a *app) findPanel(l dialogLayout) {
 		toggle = iconDown
 		a.dialogField(l, replaceField, "Replace with")
 		if !a.finder.selection {
-			a.dialogButton(replaceOne, l.parts[replaceOne], "Replace")
+			a.dialogButton(replaceOne, l.parts[replaceOne], a.replaceOneLabel())
 		}
 		a.dialogButton(replaceEvery, l.parts[replaceEvery], "Replace all")
 	}
