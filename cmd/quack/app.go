@@ -528,9 +528,19 @@ func (a *app) editDone() {
 func (a *app) visibleRows() int { return max(1, (a.contentBottom()-a.barHeight()-codePad)/a.lh) }
 func (a *app) gutter() int      { return a.documentGutter(a.doc()) }
 func (a *app) documentGutter(doc *document) int {
+	// Stacked versions line up in one gutter.
+	if p := a.revision; p != nil && p.old != nil && p.split && p.stacked && (doc == p.old || doc == p.draft) {
+		return a.revisionGutter(p) + stackedSign + a.stackedNumbers(p)
+	}
+	return a.gutterWidth(doc)
+}
+func (a *app) gutterWidth(doc *document) int {
 	if !a.prefs.LineNumbers {
 		return 16 + a.blameWidth(doc)
 	}
+	return 26 + a.lineDigits(doc)*a.cw + a.blameWidth(doc)
+}
+func (a *app) lineDigits(doc *document) int {
 	digits := 3
 	if doc != nil {
 		n := doc.root.lines()
@@ -541,17 +551,19 @@ func (a *app) documentGutter(doc *document) int {
 			digits++
 		}
 	}
-	return 26 + digits*a.cw + a.blameWidth(doc)
+	return digits
 }
 func (a *app) codeX() int {
-	if p := a.revision; p != nil && p.right {
-		return a.revisionDivider() + a.gutter()
+	edge := a.Width
+	if p := a.revision; p != nil {
+		edge, _ = a.revisionPane(p.right)
 	}
-	return a.Width + a.gutter()
+	return edge + a.gutter()
 }
 func (a *app) codeRight() int {
-	if p := a.revision; p != nil && p.split && !p.right {
-		return a.revisionDivider()
+	if p := a.revision; p != nil {
+		_, right := a.revisionPane(p.right)
+		return right
 	}
 	return a.editorRight()
 }

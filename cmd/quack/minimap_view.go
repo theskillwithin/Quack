@@ -2,7 +2,9 @@ package main
 
 import "sort"
 
-const splitMinColumns = 40
+// Each side of a comparison fits at least this much code. VS Code also
+// switches to one column when two would be cramped.
+const splitMinColumns = 48
 
 // Keep room for editing when the window or the split gets narrow.
 func (a *app) mapWidth() int {
@@ -43,6 +45,7 @@ type mapMark struct {
 type mapMarks struct {
 	first, open *gitHunk
 	split       bool
+	alignment   *revisionAlignment
 	count       int
 	rows        *visualRows
 	runs        []mapMark
@@ -53,7 +56,9 @@ type mapMarks struct {
 func (m *mapMarks) update(g *diffTracker, p *revisionPreview, count int, rows *visualRows) {
 	hunks, open := g.hunks, g.open
 	split := p != nil && p.split
+	var alignment *revisionAlignment
 	if p != nil {
+		alignment = p.revisionAlignment
 		hunks, open = p.hunks, p.open
 		if p.comparedLines != p.draft.root.lines() {
 			hunks = nil
@@ -63,11 +68,11 @@ func (m *mapMarks) update(g *diffTracker, p *revisionPreview, count int, rows *v
 		*m = mapMarks{}
 		return
 	}
-	if m.first == &hunks[0] && m.open == open && m.count == count && m.split == split && m.rows == rows {
+	if m.first == &hunks[0] && m.open == open && m.count == count && m.split == split && m.alignment == alignment && m.rows == rows {
 		return
 	}
 	m.rows = rows
-	m.first, m.open, m.count, m.split = &hunks[0], open, count, split
+	m.first, m.open, m.count, m.split, m.alignment = &hunks[0], open, count, split, alignment
 	startRow := func(h *gitHunk) int {
 		if p != nil {
 			return p.changeRow(h)
@@ -87,7 +92,7 @@ func (m *mapMarks) update(g *diffTracker, p *revisionPreview, count int, rows *v
 		case h == open:
 			height = h.removed + 1 + h.added
 		case split:
-			height = max(h.removed, h.added)
+			height = p.changeHeight(h)
 		case p != nil:
 			height = h.removed
 		}

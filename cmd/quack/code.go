@@ -130,14 +130,14 @@ func (a *app) codeView() {
 	}
 	if p := a.revision; p != nil {
 		a.drawRevisionBar(p)
-		right := a.editorRight()
-		mid := right
+		edge, right := a.revisionPane(false)
+		a.drawCodePane(s, p.old, edge, right)
 		if p.split {
-			mid = a.revisionDivider()
+			edge, right = a.revisionPane(true)
+			a.drawCodePane(s, p.draft, edge, right)
 		}
-		a.drawCodePane(s, p.old, a.Width, mid)
-		if p.split {
-			a.drawCodePane(s, p.draft, mid, right)
+		if p.split && !p.stacked {
+			mid := edge
 			a.full()
 			a.fill(mid, topBar, 1, a.contentBottom()-topBar, a.border)
 		}
@@ -216,6 +216,9 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 		}
 		baseline := y + (a.lh+a.Font)/2 - 2
 		line := sourceLine(row)
+		if p != nil && p.hides(d == p.draft, row) {
+			continue
+		}
 		if p != nil && (gaps.view(line) != row || line >= t.lines()) {
 			a.drawRevisionGap(p, row, y, baseline, pane, x0, horizontal)
 			continue
@@ -228,7 +231,8 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 		if active && line == act {
 			num = a.fg
 			// While Find is open the target is the place to look.
-			if a.prefs.HighlightLine && !find {
+			// Changed lines keep one fill per kind of change.
+			if a.prefs.HighlightLine && !find && (p == nil || p.hunkAt(row) == nil) {
 				a.fill(pane.x, y, pane.w, a.lh, a.lineBG)
 			}
 		}
@@ -243,7 +247,7 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 		var replacement cursor
 		if p != nil {
 			if change := p.hunkAt(row); change != nil {
-				num = a.drawRevisionMark(p, change, d == p.draft, y, pane, x0)
+				num = a.drawRevisionMark(p, change, d == p.draft, y, pane, x0, true)
 				replacement = p.replacement(change, d == p.draft)
 				if p.picked != nil && p.picked.side(d == p.draft)[line] {
 					a.fill(pane.x, y, pane.w, a.lh, a.selection)
@@ -259,7 +263,11 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 			a.fill(a.Width+1, y, right-a.Width-1, a.lh, num.opacity(20))
 		}
 		if a.prefs.LineNumbers {
-			a.lineNumberAt(x0, line, baseline, num, line == t.lines()-1 && d.src.ready != nil)
+			if p != nil && p.split && p.stacked {
+				a.drawStackedNumbers(p, x0, row, baseline, num)
+			} else {
+				a.lineNumberAt(x0, line, baseline, num, line == t.lines()-1 && d.src.ready != nil)
+			}
 		}
 		left := t.start(line)
 		end := t.end(line)

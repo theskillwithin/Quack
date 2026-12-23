@@ -535,6 +535,8 @@ Right-click a file in the local file tree and choose **Git history**. The sideba
 
 Git comparisons open **Side by side** by default. In file history, the selected revision is read-only on the left and your editable draft is on the right. You can select text, **Find** and **Copy** in either pane. The panes scroll together and differences update as you type. Switching revisions keeps you near the same code. Use **F7** and **Shift+F7** to move between changes. Press **Esc** to return to the file tree.
 
+When there isn't room for about 48 characters on each side, **Side by side** stacks the two versions in one column. Removed lines are marked **−** and sit above their replacements, marked **+**. The gutter shows the old line number, then the new one. Editing, selecting, staging and restoring work the same way. Widen the window or narrow the sidebar to bring back two panes.
+
 To compare two historical versions, right-click one revision and choose **Select for Comparison**, then right-click another and choose **Compare with Selected**. Both versions are read-only. Quack shows both paths if the file moved.
 
 Quack remembers your last choice of **Side by side** or **Gutter view** across Git comparisons and restarts. The normal editor keeps its usual change markers. In file history's **Gutter view**, click a marker to see the corresponding lines from your draft.

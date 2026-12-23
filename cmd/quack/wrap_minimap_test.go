@@ -133,7 +133,7 @@ func TestWrappedMinimapSegments(t *testing.T) {
 
 func TestWrappedMinimapSplitAndInline(t *testing.T) {
 	a := wrappedMapApp("example.txt", "short\nend")
-	a.w = 1230
+	a.w = 1400
 	d := a.doc()
 	p := &revisionPreview{draft: d, snapshot: d.root, split: true}
 	a.revision = p

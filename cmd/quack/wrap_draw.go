@@ -49,6 +49,9 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 		y := origin + row*a.lh
 		baseline := y + (a.lh+a.Font)/2 - 2
 		a.clip = pane
+		if p != nil && p.hides(side == 1, s.base) {
+			continue
+		}
 		if !s.valid {
 			if p != nil {
 				a.drawRevisionGap(p, s.base, y, baseline, pane, x0, scrollShift{})
@@ -84,14 +87,14 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 		num := a.muted
 		if active && line == act {
 			num = a.fg
-			if a.prefs.HighlightLine {
+			if a.prefs.HighlightLine && !find && (p == nil || p.hunkAt(s.base) == nil) {
 				a.fill(pane.x, y, pane.w, a.lh, a.lineBG)
 			}
 		}
 		var replacement cursor
 		if p != nil {
 			if h := p.hunkAt(s.base); h != nil {
-				num = a.drawRevisionMark(p, h, side == 1, y, pane, x0)
+				num = a.drawRevisionMark(p, h, side == 1, y, pane, x0, s.sub == 0)
 				replacement = p.replacement(h, side == 1)
 				if p.picked != nil && p.picked.side(side == 1)[line] {
 					a.fill(pane.x, y, pane.w, a.lh, a.selection)
@@ -113,7 +116,11 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 			a.fill(pane.x, y, pane.w, a.lh, num.opacity(20))
 		}
 		if s.sub == 0 && a.prefs.LineNumbers {
-			a.lineNumberAt(x0, line, baseline, num, line == t.lines()-1 && d.src != nil && d.src.ready != nil)
+			if p != nil && p.split && p.stacked {
+				a.drawStackedNumbers(p, x0, s.base, baseline, num)
+			} else {
+				a.lineNumberAt(x0, line, baseline, num, line == t.lines()-1 && d.src != nil && d.src.ready != nil)
+			}
 		}
 		if previousLine != line {
 			previousLine = line

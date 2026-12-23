@@ -2,10 +2,22 @@ package main
 
 import (
 	"strconv"
+	"strings"
 	"unicode/utf8"
 )
 
 const revisionBar = 28
+
+// Extra gutter for + and - so they can't be read as part of the code.
+const stackedSign = 8
+
+// Distance from the text to the middle of its change marker.
+func (p *revisionPreview) markInset() int {
+	if p.split && p.stacked {
+		return 8 + stackedSign
+	}
+	return 8
+}
 
 func (a *app) revisionDivider() int { return (a.Width + a.editorRight()) / 2 }
 func (a *app) revisionToggle() box  { return box{a.w - 136, a.barHeight() + 2, 102, revisionBar - 4} }
@@ -14,10 +26,54 @@ func (a *app) revisionClose() box   { return box{a.w - 32, a.barHeight(), 30, re
 // Keep navigation beside the change count without taking space from
 // the view toggle or close button in narrow windows.
 func (a *app) revisionSteps(p *revisionPreview) box {
-	if !p.split || len(p.hunks) == 0 || p.busy() || p.draft.root != p.snapshot || a.revisionDivider()-a.Width < 240 {
+	if !p.split || len(p.hunks) == 0 || p.busy() || p.draft.root != p.snapshot {
 		return box{}
 	}
-	return box{a.revisionDivider() - 56, a.barHeight() + 2, 52, revisionBar - 4}
+	right := a.revisionDivider()
+	if p.stacked {
+		right = a.revisionToggle().x - 4
+	}
+	if right-a.Width < 240 {
+		return box{}
+	}
+	return box{right - 56, a.barHeight() + 2, 52, revisionBar - 4}
+}
+
+// One heading for both versions. Name the path once unless it changed.
+func (p *revisionPreview) title() string {
+	if !p.split || !p.stacked {
+		return p.leftTitle
+	}
+	left, path, _ := strings.Cut(p.leftTitle, " · ")
+	right, next, moved := strings.Cut(p.rightTitle, " · ")
+	if moved && next != path {
+		return p.leftTitle + " → " + p.rightTitle
+	}
+	return left + " → " + right + " · " + path
+}
+
+// Room for the old line numbers beside the new ones.
+func (a *app) stackedNumbers(p *revisionPreview) int {
+	if !a.prefs.LineNumbers {
+		return 0
+	}
+	return max(a.lineDigits(p.old), a.lineDigits(p.draft))*a.cw + 10
+}
+
+// Old numbers on the left, new ones on the right. A removed line has no
+// new number and an added line has no old one.
+func (a *app) drawStackedNumbers(p *revisionPreview, x0, row, baseline int, color ink) {
+	x := x0 - stackedSign
+	if p.leftRows.has(row) {
+		old := color
+		if p.rightRows.has(row) {
+			old = a.muted
+		}
+		a.lineNumberAt(x-a.stackedNumbers(p), p.leftRows.source(row), baseline, old, false)
+	}
+	if p.rightRows.has(row) {
+		a.lineNumberAt(x, p.rightRows.source(row), baseline, color, false)
+	}
 }
 
 func (a *app) drawRevisionBar(p *revisionPreview) {
@@ -30,6 +86,8 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 	end := b.x - 8
 	if p.split {
 		label = "Gutter view"
+	}
+	if p.split && !p.stacked {
 		if space := end - a.revisionDivider() - 12; space > 50 {
 			a.label(&a.caption, a.revisionDivider()+10, mid+4, a.fitName(&a.caption, p.rightTitle, space), a.fg)
 		}
@@ -60,7 +118,7 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 	if w := a.width(&a.small, message) + 14; space-w >= 100 {
 		space -= w
 	}
-	title := a.fitName(&a.caption, p.leftTitle, space)
+	title := a.fitName(&a.caption, p.title(), space)
 	x := a.label(&a.caption, a.Width+12, mid+4, title, a.fg) + 14
 	if x+a.width(&a.small, message) <= end {
 		a.note(x, mid+4, message, a.dim)
@@ -119,19 +177,33 @@ func (a *app) drawReplacement(span selectionSpan, rtl hebrewRuns, x, y int, tint
 	})
 }
 
-func (a *app) drawRevisionMark(p *revisionPreview, h *gitHunk, right bool, y int, pane box, x0 int) ink {
+func (a *app) drawRevisionMark(p *revisionPreview, h *gitHunk, right bool, y int, pane box, x0 int, first bool) ink {
 	tint := a.red
 	if right || h.removed == 0 {
 		tint = a.gitNew
 	}
-	x := x0 - 8
+	x := x0 - p.markInset()
 	if !right && !p.split && h.removed == 0 {
 		a.fill(x-4, y-2, 9, 4, tint)
 		return a.muted
 	}
 	a.fill(pane.x, y, pane.w, a.lh, tint.opacity(28))
+	over := abs(a.mx-x) <= 7 && a.my >= y && a.my < y+a.lh
+	// One column needs a sign, since position no longer tells old from new.
+	if p.split && p.stacked {
+		if over {
+			a.rounded(box{x - 7, y + a.lh/2 - 8, 15, 16}, 4, tint.opacity(60))
+		}
+		if icon := iconMinus; first {
+			if right {
+				icon = iconPlus
+			}
+			a.icon(icon, x, y+a.lh/2, tint)
+		}
+		return tint
+	}
 	w := 3
-	if abs(a.mx-x) <= 7 && a.my >= y && a.my < y+a.lh {
+	if over {
 		w = 6
 	}
 	a.fill(x-w/2, y, w, a.lh, tint)
@@ -139,6 +211,9 @@ func (a *app) drawRevisionMark(p *revisionPreview, h *gitHunk, right bool, y int
 }
 
 func (a *app) drawRevisionGap(p *revisionPreview, row, y, baseline int, pane box, x0 int, horizontal scrollShift) {
+	if p.split && p.stacked {
+		return
+	}
 	if p.split || p.open == nil {
 		a.fill(pane.x, y, pane.w, a.lh, a.pane)
 		return
@@ -189,10 +264,11 @@ func (a *app) revisionHit(x, y int) (*gitHunk, bool) {
 		return h, true
 	}
 	edge, d := a.Width, p.old
-	if p.split && x >= a.revisionDivider() {
-		edge, d = a.revisionDivider(), p.draft
+	if a.revisionSide(x, y) {
+		edge, _ = a.revisionPane(true)
+		d = p.draft
 	}
-	if abs(x-edge-a.documentGutter(d)+8) <= 8 {
+	if abs(x-edge-a.documentGutter(d)+p.markInset()) <= 8 {
 		if !p.split {
 			if h := p.hunkAt(a.baseRow(s.index(y + a.lh/2))); h != nil && h.removed == 0 {
 				return h, false
@@ -242,7 +318,7 @@ func (a *app) setGitGutter(gutter bool) {
 
 func (a *app) revisionPress(e event) bool {
 	p := a.revision
-	if a.findOpen() && (e.y < a.barHeight()+revisionBar || p.split && p.right != (e.x >= a.revisionDivider())) {
+	if a.findOpen() && (e.y < a.barHeight()+revisionBar || p.right != a.revisionSide(e.x, e.y)) {
 		a.dialogAction(dismissPanel)
 	}
 	if e.y < a.barHeight()+revisionBar {
@@ -259,7 +335,7 @@ func (a *app) revisionPress(e event) bool {
 		}
 		return true
 	}
-	p.right = p.split && e.x >= a.revisionDivider()
+	p.right = a.revisionSide(e.x, e.y)
 	a.focus = "code"
 	if (p.working || a.review != nil) && a.pickGitLine(e, p) {
 		return true
