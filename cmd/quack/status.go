@@ -256,7 +256,7 @@ func (a *app) drawStatus() {
 		fg := a.drawStatusButton(s.indent, s.menu == statusIndent)
 		a.note(right+8, mid+4, label, fg)
 		if !compact {
-			a.icon(iconDown, right+indentW-13, mid, a.dim)
+			a.icon(iconDown, right+measure(label)+19, mid, a.dim)
 		}
 	}
 	// With a long position and a keyboard mode label, leave the two Git

@@ -16,6 +16,7 @@ func TestWrapLineBreaks(t *testing.T) {
 	}{
 		{"hello world", 8, false, "hello ", 0}, {"render(a,b,c)", 10, true, "render(a,", 2},
 		{"  abc def ghi", 8, true, "  abc ", 4}, {"\tfoo bar baz", 8, true, "\tfoo ", 4},
+		{"hello world", 5, false, "hello ", 0}, {"call(a, b)", 7, true, "call(a, ", 2}, {"é界 x", 3, false, "é界 ", 0},
 		{"ab👨‍👩‍👧‍👦x", 3, false, "ab", 0}, {"a\u0301bcd", 1, false, "a\u0301", 0}, {"a界c", 2, false, "a", 0},
 	} {
 		r := wrapRules{cols: c.cols, tab: 2, code: c.code}

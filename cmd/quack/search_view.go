@@ -83,30 +83,25 @@ func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) 
 	p.label(&p.files, x, baseline, name, color)
 }
 
-// Keep the hit in view, sharing any spare space between its two sides.
+// Lead with a word or two for orientation, then spend the rest of the row
+// on what follows the hit.
 func (p *painter) drawExcerpt(v result, x, baseline, right int) {
 	before, hit, after := v.excerptParts()
 	hit = p.fitName(&p.strong, hit, right-x)
 	room := right - x - p.width(&p.strong, hit)
-	left := max(room/2, room-p.width(&p.ui, after))
+	left := max(room*2/5, room-p.width(&p.ui, after))
 	before = p.excerptPrefix(before, left)
 	x = p.label(&p.ui, x, baseline, before, p.dim)
 	x = p.label(&p.strong, x, baseline, hit, p.searchHit)
-	after = p.fitLabel(&p.ui, after, right-x, ellipsisEnd)
-	if strings.HasSuffix(after, "…") {
-		if word := strings.LastIndexByte(after, ' '); word > 0 && len(after)-word <= len("…")+6 {
-			after = after[:word] + "…"
-		}
-	}
-	p.label(&p.ui, x, baseline, after, p.dim)
+	p.label(&p.ui, x, baseline, p.fitLabel(&p.ui, after, right-x, ellipsisEnd), p.dim)
 }
 
 func (p *painter) excerptPrefix(before string, left int) string {
 	before = p.fitLabel(&p.ui, before, left, ellipsisStart)
-	// Spend a few spare characters on complete words at a clipped edge.
+	// Start a clipped edge on a complete word when the row holds one.
 	if strings.HasPrefix(before, "…") {
-		if word := strings.IndexByte(before, ' '); word >= 0 && word <= len("…")+6 {
-			before = "…" + before[word:]
+		if word := strings.IndexByte(before, ' '); word >= 0 && strings.TrimSpace(before[word:]) != "" {
+			return "…" + strings.TrimLeft(before[word:], " ")
 		}
 	}
 	return before

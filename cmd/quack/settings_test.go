@@ -98,19 +98,19 @@ func TestMinimapSettings(t *testing.T) {
 	a := scrollApp()
 	a.Font = a.prefs.FontSize
 	a.settings = &settingsPage{}
-	if !a.prefs.Minimap || a.prefs.MinimapWidth != 104 {
+	if !a.prefs.Minimap || a.prefs.MinimapWidth != 72 {
 		t.Fatal("minimap defaults", a.prefs)
 	}
 	a.changeSetting(mapWider)
 	a.changeSetting(showMinimap)
 	p, err := loadPreferences()
 	must(t, err)
-	if p.Minimap || p.MinimapWidth != 112 {
+	if p.Minimap || p.MinimapWidth != 80 {
 		t.Fatal("saved minimap settings", p)
 	}
 	a.changeSetting(showMinimap)
 	a.changeSetting(mapNarrower)
-	if a.mapWidth() != 104 {
+	if a.mapWidth() != 72 {
 		t.Fatal("restored minimap width", a.mapWidth())
 	}
 }

@@ -35,7 +35,7 @@ func defaults() preferences {
 	return preferences{
 		FetchMinutes: 5, SemanticHighlighting: true,
 		KeyboardMode: regularMode, Theme: themes[0].name, FontSize: 16, LineHeight: 150, LineNumbers: true, HighlightLine: true,
-		FontLigatures: true, IndentGuides: true, SmoothCaretBlink: true, Minimap: true, MinimapWidth: 104,
+		FontLigatures: true, IndentGuides: true, SmoothCaretBlink: true, Minimap: true, MinimapWidth: 72,
 		ScrollSpeed: 1, SmoothFactor: 0.30, AdaptivePower: 1, OverscrollBounce: true, ScrollPastEnd: true,
 	}
 }

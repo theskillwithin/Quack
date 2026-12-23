@@ -227,7 +227,8 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 		num := a.muted
 		if active && line == act {
 			num = a.fg
-			if a.prefs.HighlightLine {
+			// While Find is open the target is the place to look.
+			if a.prefs.HighlightLine && !find {
 				a.fill(pane.x, y, pane.w, a.lh, a.lineBG)
 			}
 		}
@@ -326,7 +327,9 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 		if active && !a.linkedSymbol.empty() {
 			a.underlineSymbol(x0-scrollX, baseline, t.selectedCells(a.linkedSymbol, left, end, size), rtl)
 		}
+		glyphs := len(a.list)
 		next := a.drawCodeRow(line, b, x, x0, baseline, size, state, from-left, colors[line], rtl)
+		a.colorMatches(glyphs)
 		if issues != nil {
 			a.drawDiagnostics(issues, line, x0-scrollX, right, y, t.prefix(end).cells(size)-startCol)
 		}
@@ -522,19 +525,46 @@ func (a *app) styledCodeText(b []byte, x, x0, baseline, size int, state syntax, 
 	return state
 }
 
-// Keep the syntax legible on the tinted fill, even for muted comments.
-// A solid edge identifies the match without depending on its background.
+// matchInk recolors the text over a match once its row is drawn. Syntax
+// colors, muted comments above all, cannot stay legible on a strong fill.
+type matchInk struct {
+	left, right int // physical pixels
+	color       ink
+}
+
+// The active match is solid. Others add an edge, so neither depends on
+// telling two tints apart.
 func (a *app) drawMatch(x, y, w int, active bool) {
 	if w <= 0 {
 		return
 	}
-	a.fill(x, y, w, a.lh, a.bg.mix(a.match, 64))
+	fill, text := a.match, a.fg
 	if active {
-		a.fill(x, y, w, 2, a.blue)
-		a.fill(x, y+a.lh-2, w, 2, a.blue)
-		a.fill(x, y+2, 1, a.lh-4, a.blue)
-		a.fill(x+w-1, y+2, 1, a.lh-4, a.blue)
-	} else {
+		fill, text = a.blue, a.bg
+	}
+	a.fill(x, y, w, a.lh, fill)
+	if !active {
 		a.fill(x, y+a.lh-2, w, 2, a.gold)
 	}
+	a.matchInks = append(a.matchInks, matchInk{a.drawX(x), a.drawX(x + w), text})
+}
+
+// Work on the frame's glyphs, not the row cache, which keeps its syntax
+// colors for when Find closes. Ligatures take the color under their center.
+func (a *app) colorMatches(from int) {
+	if len(a.matchInks) == 0 {
+		return
+	}
+	// Filling the atlas can flush the frame partway through a row.
+	for i := min(from, len(a.list)); i < len(a.list); i++ {
+		q := &a.list[i]
+		mid := int(q.x) + int(q.w)/2
+		for _, m := range a.matchInks {
+			if mid >= m.left && mid < m.right {
+				q.color = m.color
+				break
+			}
+		}
+	}
+	a.matchInks = a.matchInks[:0]
 }

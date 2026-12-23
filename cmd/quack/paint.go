@@ -67,6 +67,7 @@ type painter struct {
 	historyBends               map[historyCurve]box
 	cw, lh                     int
 	list                       []quad
+	matchInks                  []matchInk
 	blink                      caretBlink
 	inputArea                  box
 	hasCaret, splitFrame       bool
