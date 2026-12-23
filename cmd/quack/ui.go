@@ -8,6 +8,15 @@ import (
 	"time"
 )
 
+const (
+	minSidebarWidth     = 150
+	defaultSidebarWidth = wideSidebar
+)
+
+func (a *app) maxSidebarWidth() int {
+	return sidebarLimit(a.w)
+}
+
 // Field lines follow the UI font, independent of document zoom and leading.
 func (a *app) fieldLine() int {
 	if a.painter == nil {
@@ -550,6 +559,8 @@ func (a *app) replayFrame() {
 
 func (a *app) render() {
 	a.hasCaret, a.splitFrame = false, false
+	a.authorHint = ""
+	a.avatars.frame++
 	a.inputArea = box{}
 	a.win.layoutTitleBar(a.barHeight())
 	a.w, a.h = a.win.size()
