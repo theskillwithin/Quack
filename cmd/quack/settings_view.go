@@ -113,7 +113,7 @@ func (a *app) settingsView() {
 		a.badge(x+11, y+71, 11, iconWarning, a.red)
 		a.note(x+29, y+76, a.fitName(&a.small, problem, w-29), a.red)
 	}
-	a.text(x, y+98, "Color theme", a.fg)
+	a.label(&a.strong, x, y+98, "Color theme", a.fg)
 	gap := 12
 	if w < 580 {
 		gap = 8
@@ -123,7 +123,7 @@ func (a *app) settingsView() {
 		right := x + (i+1)*(w+gap)/len(themes) - gap
 		a.themeTile(i, box{left, y + 111, right - left, 103})
 	}
-	a.text(x, y+259, "Keyboard mode", a.fg)
+	a.label(&a.strong, x, y+259, "Keyboard mode", a.fg)
 	bw := min(128, (w-128-2*gap)/3)
 	for i, name := range keyboardModes {
 		id := firstKeyboard + setting(i)
@@ -163,7 +163,7 @@ func (a *app) settingsView() {
 	a.preview(preview)
 	nextY := preview.y + preview.h
 	section := func(label string, items []option) {
-		end := a.text(x, nextY+34, label, a.blue)
+		end := a.label(&a.strong, x, nextY+34, label, a.fg)
 		a.fill(end+14, nextY+29, x+w-end-14, 1, a.border)
 		nextY += sectionH
 		for i, item := range items {

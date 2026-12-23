@@ -160,17 +160,17 @@ func (a *app) syncVisible() bool {
 	return a.remote == nil && a.git.branch != "" && (a.gitView != nil || a.history != nil && a.history.file == "") && a.sidebarResults() == nil
 }
 
-// In History, group remote actions when neither direction has a
+// Group remote actions when neither direction has a
 // configured target. Keep sync progress and recovery controls visible.
-func (a *app) historyGitMenu() bool {
+func (a *app) compactGitActions() bool {
 	s := a.syncUI.snap
-	return a.history != nil && a.sidebarTabs().w > 0 && s.Push.Remote == "" && s.Pull.Remote == "" &&
+	return a.sidebarTabs().w > 0 && s.Push.Remote == "" && s.Pull.Remote == "" &&
 		!a.syncUI.recovery && !a.git.conflicts && s.Operation == ""
 }
 
 func (a *app) syncHeight() int {
 	if a.syncVisible() && a.syncUI.snap.Root != "" && a.inspection() == nil {
-		if a.historyGitMenu() {
+		if a.compactGitActions() {
 			return 30
 		}
 		height := 60
@@ -337,7 +337,7 @@ func (a *app) syncBar(x, y int, click bool) bool {
 		}
 		return true
 	}
-	menu := a.historyGitMenu()
+	menu := a.compactGitActions()
 	right := a.Width - 12
 	if menu {
 		right -= 84
@@ -346,7 +346,7 @@ func (a *app) syncBar(x, y int, click bool) bool {
 	if branch == "" {
 		branch = "HEAD"
 	}
-	branchFont := &a.ui
+	branchFont := &a.strong
 	name := a.fitName(branchFont, branch, max(28, (right-45)/2))
 	checkout := box{4, top + 1, 50 + a.width(branchFont, name), 26}
 	if click {

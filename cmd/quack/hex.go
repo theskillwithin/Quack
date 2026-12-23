@@ -143,16 +143,16 @@ func (a *app) hexView(d *document) {
 	a.fill(a.Width+1, s.top()-1, a.w-a.Width, 1, a.border)
 	baseline := topBar + s.inset/2 + 4
 	if g.digits != 0 {
-		a.note(g.offset, baseline, "OFFSET", a.dim)
+		a.label(&a.caption, g.offset, baseline, "OFFSET", a.dim)
 	}
 	open := a.hexOpenBox()
 	// In a narrow pane, keep the full byte grid even if its label won't fit.
-	if g.ascii+a.width(&a.small, "ASCII") <= open.x {
+	if g.ascii+a.width(&a.caption, "ASCII") <= open.x {
 		color := a.dim
 		if d.asciiColumn {
 			color = a.blue
 		}
-		a.note(g.ascii, baseline, "ASCII", color)
+		a.label(&a.caption, g.ascii, baseline, "ASCII", color)
 	}
 	if open.w > 0 {
 		label := "Open"

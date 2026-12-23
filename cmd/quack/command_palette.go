@@ -435,7 +435,11 @@ func (a *app) drawCommands() {
 		case switchProject:
 			label = "Switch Project"
 		}
-		a.text(x, r.y+r.h/2+5, a.fitName(&a.ui, label, width), a.fg)
+		font := &a.ui
+		if i == p.selected && a.width(&a.strong, label) <= width {
+			font = &a.strong
+		}
+		a.label(font, x, r.y+r.h/2+5, a.fitName(font, label, width), a.fg)
 	}
 	a.shiftY = scrollShift{}
 	a.full()

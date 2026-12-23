@@ -52,8 +52,12 @@ func (a *app) drawSidebarTabs(row box) {
 	for i, label := range [...]string{"Files", "Search", "Changes", "History"} {
 		view := sidebarView(i)
 		b := sidebarTab(row, view)
+		font := &a.small
 		color := a.dim
 		if view == current {
+			if a.width(&a.caption, label) <= b.w-6 {
+				font = &a.caption
+			}
 			color = a.blue
 			a.fill(b.x, 0, b.w, b.h-2, a.blue.opacity(17))
 			a.fill(b.x, b.h-2, b.w, 2, color)
@@ -61,7 +65,7 @@ func (a *app) drawSidebarTabs(row box) {
 			a.fill(b.x, 0, b.w, b.h-1, a.hover)
 			color = a.fg
 		}
-		a.note(b.x+(b.w-a.width(&a.small, label))/2, b.h/2+4, label, color)
+		a.label(font, b.x+(b.w-a.width(font, label))/2, b.h/2+4, label, color)
 	}
 }
 

@@ -261,10 +261,7 @@ func (a *app) drawRecent(l welcomeLayout, hit int) {
 			a.icon(iconDot, cx+8, cy-6, a.blue)
 		}
 		x, width := row.x+42, row.w-56
-		title := &a.files
-		if a.prefs.FontSize < 14 || a.prefs.FontSize > 18 {
-			title = &a.ui
-		}
+		title := &a.strong
 		a.label(title, x, cy-5, a.fitName(title, item.name, width), a.fg)
 		path := item.root
 		if item.remote {

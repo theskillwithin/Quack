@@ -29,7 +29,7 @@ func TestBranchPickerSidebars(t *testing.T) {
 	a := historyApp(t, root)
 	a.h = 560
 	prepareStatusPainter(a)
-	a.ui = a.small
+	a.strong = a.small
 	a.toggleHistory()
 	waitHistory(t, a)
 	open := func(query string) {

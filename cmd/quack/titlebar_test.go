@@ -376,17 +376,22 @@ func TestSidebarViewSwitching(t *testing.T) {
 		}
 		a.Width = 320
 		click(changesView)
+		a.syncUI.snap = syncSnapshot{Root: root, Branch: "main"}
+		if a.syncHeight() != 30 {
+			t.Fatal("local Changes should use the same Actions menu as History")
+		}
+		a.syncUI.snap = syncSnapshot{}
 		click(historyView)
 		waitHistory(t, a)
 		if a.historyField() == nil || a.gitView != nil {
 			t.Fatal("history did not replace the changes view")
 		}
 		a.syncUI.snap = syncSnapshot{Root: root, Branch: "main"}
-		if !a.historyGitMenu() || a.syncHeight() >= a.sidebarStride()*2 {
+		if !a.compactGitActions() || a.syncHeight() >= a.sidebarStride()*2 {
 			t.Fatal("local history should reserve one row for Git actions")
 		}
 		a.syncUI.snap.Pull.Remote = "origin"
-		if a.historyGitMenu() || a.syncHeight() < 60 {
+		if a.compactGitActions() || a.syncHeight() < 60 {
 			t.Fatal("upstream target should stay visible")
 		}
 		a.syncUI.snap = syncSnapshot{}

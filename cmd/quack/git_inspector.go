@@ -391,7 +391,7 @@ func (a *app) drawInspector(v *commitInspector, s scrollList) {
 			if len(v.paths) == 1 {
 				label = "1 file changed"
 			}
-			a.text(12, mid+5, label, a.fg)
+			a.label(&a.strong, 12, mid+5, label, a.fg)
 		default:
 			n := i - v.fileRow(0)
 			name := v.paths[n]
