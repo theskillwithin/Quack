@@ -250,7 +250,7 @@ func (a *app) drawSidebarPane(p sidebarPane) {
 	origin := s.origin()
 	entryH := s.stride
 	for i := s.index(topBar - 1); i < s.count; i++ {
-		y := origin + i*entryH
+		y, height := origin+s.rowTop(i), s.rowHeight(i)
 		if y > topBar+s.height {
 			break
 		}
@@ -282,15 +282,15 @@ func (a *app) drawSidebarPane(p sidebarPane) {
 			selected = !a.entries[idx].staged && a.entries[idx].name != "" && a.entries[idx].name == a.activeName()
 		}
 		if selected {
-			a.fill(0, y, a.Width, entryH, a.active)
-			a.fill(0, y, 2, entryH, a.blue)
-		} else if onRows && a.my >= max(topBar, y) && a.my < min(topBar+s.height, y+entryH) {
+			a.fill(0, y, a.Width, height, a.active)
+			a.fill(0, y, 2, height, a.blue)
+		} else if onRows && a.my >= max(topBar, y) && a.my < min(topBar+s.height, y+height) {
 			a.fill(0, y, a.Width, entryH, a.hover)
 		} else if searching && view.results[i].group {
 			a.fill(0, y, a.Width, entryH, a.pane.mix(a.fg, 13))
 		}
 		if searching {
-			a.drawSearchResult(view, i, mid)
+			a.drawSearchResult(view, i, mid, height > entryH)
 		} else {
 			e := a.entries[idx]
 			x := 12 + e.depth*16
@@ -550,7 +550,7 @@ func (a *app) render() {
 	if a.scale != a.win.pixelScale {
 		a.fonts()
 	}
-	a.Width = clamp(a.Width, 150, max(150, a.w-300))
+	a.fitSidebar()
 	a.bindEditor()
 	a.full()
 	if a.welcome == nil || a.win.pondProgram == 0 {

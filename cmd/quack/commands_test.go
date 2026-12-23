@@ -47,7 +47,7 @@ func TestCtrlDeleteWhitespace(t *testing.T) {
 
 func TestPaletteCapturesSidebarHover(t *testing.T) {
 	a := scrollApp()
-	a.h = 560
+	a.w, a.h = 800, 560
 	prepareStatusPainter(a)
 	a.files = a.small
 	a.scrollCap = box{w: 5, h: 5}

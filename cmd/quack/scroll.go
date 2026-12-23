@@ -109,6 +109,7 @@ type scrollList struct {
 	header                     int // top of the list in window coordinates
 	inset                      int // fixed heading above the scrolling rows
 	motion                     *wheelMotion
+	tall, extra                int // one row with this much added height
 	scrollPastEnd              bool
 	minimap                    bool
 }
@@ -193,6 +194,7 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 	if view := a.sidebarResults(); view != nil {
 		s.pos = &view.resultRow
 		s.count = len(view.results)
+		s.tall, s.extra = view.resultSelect, a.searchExtra(view)
 		if view.searchInfo != "" || a.searchBusy() && a.searchBar.footer {
 			s.height -= max(32, entryH)
 		}
@@ -266,16 +268,34 @@ func (s scrollList) limit() int {
 	if s.scrollPastEnd && s.count > 1 {
 		return s.pad + (s.count-1)*s.stride
 	}
-	return max(0, s.count*s.stride+2*s.pad-s.height)
+	return max(0, s.count*s.stride+s.extra+2*s.pad-s.height)
 }
 func (s scrollList) offset() int       { return s.pos.pixels(s.stride) }
 func (s scrollList) visualOffset() int { return s.motion.pixels(s.pos, s.stride) }
 func (s scrollList) top() int          { return max(bar, s.header) + s.inset }
 func (s scrollList) origin() int       { return s.top() + s.pad - s.visualOffset() }
-func (s scrollList) index(y int) int   { return max(0, y-s.origin()) / s.stride }
 func (s scrollList) moveTo(px int)     { *s.pos = position(clamp(px, 0, s.limit())) / position(s.stride) }
 func (s scrollList) pageRows() int     { return max(1, (s.height-s.pad)/s.stride) }
 func (s scrollList) pageStep() int     { return max(1, s.pageRows()-1) }
+
+func (s scrollList) index(y int) int {
+	y = max(0, y-s.origin())
+	if s.extra > 0 && y >= (s.tall+1)*s.stride {
+		y = max(s.tall*s.stride, y-s.extra)
+	}
+	return y / s.stride
+}
+
+// The distance from the first row to this one.
+func (s scrollList) rowTop(i int) int {
+	top := i * s.stride
+	if i > s.tall {
+		top += s.extra
+	}
+	return top
+}
+
+func (s scrollList) rowHeight(i int) int { return s.rowTop(i+1) - s.rowTop(i) }
 
 // Input can arrive faster than the animation advances. Use the pending
 // destination for page repeats and the rendered offset for hit testing.
@@ -314,8 +334,8 @@ func (s scrollList) bound() {
 // Test against the destination, not an intermediate animation frame.
 // Retarget only when the item would be clipped at that destination.
 func (a *app) revealRow(s scrollList, index, margin int) {
-	start := index*s.stride + s.pad
-	a.revealRange(s, start, start+s.stride, margin*s.stride+s.pad)
+	start := s.rowTop(index) + s.pad
+	a.revealRange(s, start, start+s.rowHeight(index), margin*s.stride+s.pad)
 }
 
 func (a *app) revealRange(s scrollList, start, end, margin int) {
