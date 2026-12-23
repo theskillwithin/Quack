@@ -163,3 +163,60 @@ func TestGitWorkingStaleRestore(t *testing.T) {
 	}
 	gitText(t, root, ":values.txt", "first\n")
 }
+
+func TestCompactWorkingDiff(t *testing.T) {
+	a := scrollApp()
+	a.h, a.focus, a.gitView = 600, "tree", &gitView{}
+	a.win, a.palette = &window{}, &themes[0]
+	d := a.doc()
+	a.changes.name, a.changes.snapshot = a.activeName(), d.root
+	a.changes.hunks = []gitHunk{{old: 23, line: 23, added: 1, removed: 1}, {old: 30, line: 30, added: 1, removed: 1}}
+	old := &document{root: d.root, readOnly: true}
+	a.installWorking(old)
+	p := a.revision
+	if a.handlers != &wrappedEditor || d.main().Head != d.root.start(23) || p.row != 20 {
+		t.Fatal("expected the first change in a wrapped comparison")
+	}
+	a.editorList()
+	if a.visualRow(24)-a.visualRow(23) < 2 {
+		t.Fatal("long lines did not wrap")
+	}
+	b := a.revisionSteps(p)
+	a.mouse(event{kind: evDown, button: 1, x: b.x + b.w - 1, y: b.y + 1})
+	if !a.scrolling() || d.main().Head != d.root.start(30) {
+		t.Fatal("next change missed the draft line")
+	}
+	a.installWorking(old)
+	if d.main().Head != d.root.start(30) {
+		t.Fatal("refresh moved the caret")
+	}
+	a.w = 1600
+	a.bindEditor()
+	if a.handlers != nil || len(a.Wraps) != 0 {
+		t.Fatal("automatic wrapping escaped the compact view")
+	}
+	a.w = 800
+	a.bindEditor()
+	a.setWrap(a.activeName(), false)
+	if a.handlers != nil {
+		t.Fatal("explicit wrap override ignored")
+	}
+	a.setWrap(a.activeName(), true)
+	a.closeRevision()
+	if a.handlers != nil || len(a.Wraps) != 0 {
+		t.Fatal("wrapping leaked into the editor")
+	}
+}
+
+func TestReplacementBoundaries(t *testing.T) {
+	p := &revisionPreview{split: true, old: &document{root: tiny("aè🌻b")}, draft: &document{root: tiny("aé🌼b")}}
+	p.snapshot = p.draft.root
+	h := &gitHunk{added: 1, removed: 1}
+	if p.replacement(h, false) != (cursor{1, 7}) || p.replacement(h, true) != (cursor{1, 7}) {
+		t.Fatal("emphasis split a UTF-8 character")
+	}
+	p.draft.root = tiny("new text")
+	if !p.replacement(h, true).empty() {
+		t.Fatal("stale replacement after editing")
+	}
+}

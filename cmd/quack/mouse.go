@@ -782,6 +782,10 @@ func (a *app) mouse(e event) {
 		return
 	}
 	if p := a.revision; p != nil && p.old != nil && (region == editorText || y < topBar+revisionBar && x >= a.Width) {
+		if steps := a.revisionSteps(p); e.button == 1 && steps.has(x, y) {
+			afterHit = func() { a.stepRevision(x < steps.x+steps.w/2) }
+			return
+		}
 		if a.revisionPress(e) {
 			return
 		}

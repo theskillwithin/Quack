@@ -39,6 +39,14 @@ func (a *app) wrapEnabled(name string) bool {
 	if on, ok := a.Wraps[name]; ok {
 		return on
 	}
+	// Keep corresponding lines aligned when either pane has less than
+	// half an 80-column line. A file override still wins.
+	if p := a.revision; p != nil && p.split && p.old != nil && a.cw > 0 && name == a.wrapPath() {
+		gutter := max(a.documentGutter(p.old), a.documentGutter(p.draft))
+		if a.revisionDivider()-a.Width-gutter < splitMinColumns*a.cw {
+			return true
+		}
+	}
 	return a.prefs.WordWrap
 }
 
@@ -46,7 +54,7 @@ func (a *app) bindEditor() {
 	if a.session == nil {
 		return
 	}
-	if !a.prefs.WordWrap && len(a.Wraps) == 0 && a.handlers == nil {
+	if !a.prefs.WordWrap && len(a.Wraps) == 0 && a.handlers == nil && a.revision == nil {
 		return
 	}
 	if d := a.doc(); d != nil && !d.binary() && a.wrapEnabled(a.wrapPath()) {

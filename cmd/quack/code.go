@@ -239,9 +239,11 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 			a.icon(iconPlus, a.markerX(), y+a.lh/2, a.gitNew)
 			num = a.gitNew
 		}
+		var replacement cursor
 		if p != nil {
 			if change := p.hunkAt(row); change != nil {
 				num = a.drawRevisionMark(p, change, d == p.draft, y, pane, x0)
+				replacement = p.replacement(change, d == p.draft)
 				if p.picked != nil && p.picked.side(d == p.draft)[line] {
 					a.fill(pane.x, y, pane.w, a.lh, a.selection)
 				}
@@ -274,6 +276,9 @@ func (a *app) plainDrawCodePane(s scrollList, d *document, edge, right int) {
 			rtl = hebrewLayout(b, size)
 		} else {
 			from, b = t.visibleText(line, left, end, leftCol, cols, size)
+		}
+		if !replacement.empty() {
+			a.drawReplacement(t.selectedCells(replacement, left, end, size), rtl, x0-scrollX, y, num)
 		}
 		cs := d.visibleCursors(from, from+len(b))
 		for _, c := range cs {

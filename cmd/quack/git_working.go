@@ -15,7 +15,8 @@ func (a *app) installWorking(old *document) {
 		return
 	}
 	p := a.revision
-	if p == nil {
+	opening := p == nil
+	if opening {
 		p = &revisionPreview{working: true, split: true, right: true, draft: d, row: d.row, caret: d.root.prefix(d.main().Head).lines,
 			leftPath: g.name, rightPath: g.name, leftTitle: "Staged · " + g.name, rightTitle: "Current draft"}
 		a.revision = p
@@ -23,6 +24,13 @@ func (a *app) installWorking(old *document) {
 	}
 	p.snapshot = d.root
 	p.install(revisionResult{old: old, hunks: g.hunks})
+	// A fresh file can start hundreds of lines before its first change.
+	// Leave selections, restored positions and live diff refreshes alone.
+	if opening && a.focus == "tree" && d.row == 0 && len(d.carets) == 1 && d.main() == point(0) && len(p.hunks) > 0 {
+		h := &p.hunks[0]
+		p.row = position(max(0, p.changeRow(h)-3))
+		d.set(point(d.root.start(h.line)))
+	}
 	a.bindEditor()
 	a.paint = true
 }

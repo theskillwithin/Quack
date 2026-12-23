@@ -2,6 +2,8 @@ package main
 
 import "sort"
 
+const splitMinColumns = 40
+
 // Keep room for editing when the window or the split gets narrow.
 func (a *app) mapWidth() int {
 	if d := a.doc(); !a.prefs.Minimap || d == nil || d.binary() {
@@ -12,7 +14,7 @@ func (a *app) mapWidth() int {
 	var need int
 	if p := a.revision; p != nil && p.split {
 		// Keep enough columns for a half-width line in each diff pane.
-		need = 2 * (max(minText, 40*a.cw) + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
+		need = 2 * (max(minText, splitMinColumns*a.cw) + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
 	} else {
 		need = minText + a.gutter()
 	}
