@@ -32,6 +32,7 @@ type commitInspector struct {
 	preview            <-chan reviewData
 	width              int
 	lines              []string
+	subjectLines       int
 	path               string
 	line               int
 }
@@ -373,16 +374,20 @@ func (a *app) drawInspector(v *commitInspector, s scrollList) {
 		mid := y + s.stride/2
 		switch {
 		case i < len(v.lines):
-			a.text(12, mid+5, v.lines[i], a.fg)
+			font := &a.ui
+			if i < v.subjectLines {
+				font = &a.strong
+			}
+			a.label(font, 12, mid+5, v.lines[i], a.fg)
 		case i == len(v.lines):
 			a.note(11, mid+4, a.fitName(&a.small, v.byline, a.clip.w-22), a.dim)
 		case i == len(v.lines)+1:
-			a.fill(0, y, a.Width-1, s.stride, a.pane.mix(a.fg, 13))
+			a.fill(12, y, a.Width-24, 1, a.border)
 			label := fmt.Sprintf("%d files changed", len(v.paths))
 			if len(v.paths) == 1 {
 				label = "1 file changed"
 			}
-			a.label(&a.strong, 12, mid+5, label, a.fg)
+			a.label(&a.caption, 12, mid+5, label, a.dim)
 		default:
 			n := i - v.fileRow(0)
 			name := v.paths[n]
@@ -434,14 +439,19 @@ func (a *app) inspectorList(v *commitInspector, s scrollList) scrollList {
 	if v.width != a.Width && v.message != "" {
 		v.width = a.Width
 		v.lines = nil
-		for _, line := range strings.Split(v.message, "\n") {
+		font := &a.strong
+		for i, line := range strings.Split(v.message, "\n") {
 			for {
-				part, rest := a.commitLine(line, a.Width-42, &a.ui)
+				part, rest := a.commitLine(line, a.Width-42, font)
 				v.lines = append(v.lines, part)
 				if rest == "" {
 					break
 				}
 				line = rest
+			}
+			if i == 0 {
+				v.subjectLines = len(v.lines)
+				font = &a.ui
 			}
 		}
 	}

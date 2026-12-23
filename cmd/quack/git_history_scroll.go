@@ -25,7 +25,7 @@ func (a *app) historyTrack(rows, columns scrollList) (track, thumb box) {
 	// Reserve three lane numbers plus their separators at the UI font size.
 	label := 24 + 24*len(strconv.Itoa(columns.count))
 	if a.Width >= 260 {
-		label += 58
+		label += 96
 	}
 	track = box{8, rows.top() + rows.height, max(a.Width/3, a.Width-label-16), historyTrackHeight}
 	width := max(minThumbH, track.w*columns.height/(columns.count*columns.stride))
@@ -80,7 +80,7 @@ func (a *app) drawHistoryTrack(rows, s scrollList) {
 	last := (s.offset() + s.height + s.stride - 1) / s.stride
 	label := strconv.Itoa(first+1) + "–" + strconv.Itoa(last) + " of " + strconv.Itoa(s.count)
 	if a.Width >= 260 {
-		label = "Lanes " + label
+		label = "Graph lanes " + label
 	}
 	if a.history.next != nil {
 		label += "+" // Further pages can introduce more lanes.
