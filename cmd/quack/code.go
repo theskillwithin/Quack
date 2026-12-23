@@ -567,7 +567,9 @@ func (a *app) colorMatches(from int) {
 	for i := min(from, len(a.list)); i < len(a.list); i++ {
 		q := &a.list[i]
 		mid := int(q.x) + int(q.w)/2
-		for _, m := range a.matchInks {
+		// The last fill is on top. A Find hit can cover a changed word.
+		for j := len(a.matchInks) - 1; j >= 0; j-- {
+			m := a.matchInks[j]
 			if mid >= m.left && mid < m.right {
 				q.color = m.color
 				break

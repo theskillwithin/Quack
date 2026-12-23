@@ -77,7 +77,8 @@ func TestMatchColorsLeaveRowCacheAlone(t *testing.T) {
 	a.palette = &themes[0]
 	a.full()
 	a.list = []quad{{x: 10, w: 8, color: a.muted}, {x: 20, w: 8, color: a.muted}, {x: 30, w: 8, color: a.muted}, {x: 40, w: 8, color: a.muted}}
-	a.matchInks = []matchInk{{20, 30, a.bg}, {40, 50, a.fg}}
+	// Find paints over a changed word. The visible fill determines the ink.
+	a.matchInks = []matchInk{{20, 30, a.fg}, {20, 30, a.bg}, {40, 50, a.fg}}
 	a.colorMatches(1)
 	want := []ink{a.muted, a.bg, a.muted, a.fg}
 	for i, q := range a.list {

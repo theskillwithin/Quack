@@ -226,3 +226,35 @@ func TestHistoryGraphClipsLanes(t *testing.T) {
 		}
 	}
 }
+
+func TestHistoryRevealsExpandedRow(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h, a.focus = 320, 460, "tree"
+	h := &gitHistory{columns: 1, rows: make([]historyCommit, 30)}
+	a.history = h
+	h.rows[len(h.rows)-1].subject = strings.Repeat("long subject ", 8)
+	a.historyKey(event{key: "End"})
+	s := a.sidebarList()
+	bottom := s.rowTop(h.selected+1) + s.pad
+	if visible := int(s.destination()) + s.height; bottom > visible {
+		t.Fatalf("expanded selection clipped by %d pixels", bottom-visible)
+	}
+}
+
+func TestHistoryGraphAtBottom(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h = 320, 460
+	h := &gitHistory{columns: 7, rows: make([]historyCommit, 30)}
+	a.history = h
+	s := a.sidebarList()
+	// Expose just the top of the fork so the track covers that row.
+	a.h += s.origin() + 8*s.stride + 1 - (s.top() + s.height)
+	s = a.sidebarList()
+	h.rows[8].lane = 5
+	rows := a.sidebarList()
+	if rows.height != s.height-historyTrackHeight || !a.historyLanes(rows) {
+		t.Fatal("graph scrollbar disappeared after reserving its own space")
+	}
+}

@@ -377,6 +377,14 @@ func (a *app) drawInspector(v *commitInspector, s scrollList) {
 			font := &a.ui
 			if i < v.subjectLines {
 				font = &a.strong
+				// Tighten multi-line titles without moving the file hit areas.
+				if v.subjectLines > 1 {
+					if i == 0 {
+						mid += 3
+					} else if i == v.subjectLines-1 {
+						mid -= 3
+					}
+				}
 			}
 			a.label(font, 12, mid+5, v.lines[i], a.fg)
 		case i == len(v.lines):
@@ -403,7 +411,7 @@ func (a *app) drawInspector(v *commitInspector, s scrollList) {
 			if file.from != "" {
 				name = file.from + " → " + name
 			}
-			a.text(36, mid+5, a.fitName(&a.ui, filepath.ToSlash(name), a.clip.w-68), a.fg)
+			a.label(&a.files, 36, mid+a.fileBaseline, a.fitName(&a.files, filepath.ToSlash(name), a.clip.w-68), a.fg)
 		}
 	}
 	a.shiftY = scrollShift{}

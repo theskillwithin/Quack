@@ -34,7 +34,6 @@ func (a *app) historyKey(e event) {
 	if len(h.rows) == 0 {
 		return
 	}
-	s := a.sidebarList()
 	previous := h.selected
 	switch e.key {
 	case "Left", "Right":
@@ -52,7 +51,7 @@ func (a *app) historyKey(e event) {
 	case "Down":
 		h.selected++
 	case "PageUp", "PageDown":
-		h.selected += e.pageDirection() * s.pageStep()
+		h.selected += e.pageDirection() * a.sidebarList().pageStep()
 	case "Home":
 		h.selected = 0
 	case "End":
@@ -75,6 +74,12 @@ func (a *app) historyKey(e event) {
 			a.mx, a.my = -1, -1
 		}
 		a.chooseHistory(h.selected, -1, false)
+	}
+	// Selecting a long subject expands it and can collapse the previous row.
+	// Use the new geometry, including room for an offscreen fork's track.
+	s := a.sidebarList()
+	if h.rows[h.selected].lanes() > a.historyColumns() && !a.historyLanes(s) {
+		s.height -= historyTrackHeight
 	}
 	a.revealRow(s, h.selected, 0)
 	if x := a.historyScroll(); x.limit() > 0 {
@@ -480,7 +485,7 @@ func (a *app) drawHistory(s scrollList) {
 		if second {
 			x := l.hash + room - a.width(&a.small, age)
 			a.note(x, mid+4, age, a.dim)
-			a.label(font, l.hash, mid+4, a.fitLabel(font, rest, x-8-l.hash, ellipsisEnd), a.fg)
+			a.label(font, l.hash, mid+4, a.fitLabel(font, rest, x-12-l.hash, ellipsisEnd), a.fg)
 			continue
 		}
 		if height > s.stride {
