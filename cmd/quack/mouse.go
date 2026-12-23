@@ -340,6 +340,9 @@ func (a *app) mouse(e event) {
 			}
 		}
 	}
+	if a.commitHint != nil && a.commitHintMouse(e) {
+		return
+	}
 	if a.lsp != nil && a.hoverMouse(e) {
 		return
 	}
@@ -427,8 +430,7 @@ func (a *app) mouse(e event) {
 	}
 	x, y := e.x, e.y
 	wasX, wasY := a.mx, a.my
-	a.mx = x
-	a.my = y
+	a.mx, a.my, a.myOffsetPx = x, y, e.yOffsetPx
 	if a.tabRow.drag != nil {
 		switch {
 		case e.kind == evMouse:
@@ -554,7 +556,7 @@ func (a *app) mouse(e event) {
 		}
 		switch a.drag {
 		case "split":
-			a.Width = clamp(x, 150, a.w-280)
+			a.Width = clamp(x, minSidebarWidth, a.maxSidebarWidth())
 		case "select":
 			if d != nil {
 				a.extendSelection(a.editorList())
@@ -563,6 +565,9 @@ func (a *app) mouse(e event) {
 			// A single motion event can cross the entire tree or minimap.
 			// Skip repainting only when both endpoints share a region.
 			if region != outsideEditor && region == a.editorRegion(wasX, wasY) {
+				if len(a.blame.hits) > 0 && a.blameAt(x, y) != a.blameAt(wasX, wasY) {
+					a.paint = true
+				}
 				if a.revision != nil {
 					a.paint = a.revisionHover(x, y) || a.revisionHover(wasX, wasY) || a.paint
 				}
@@ -603,7 +608,16 @@ func (a *app) mouse(e event) {
 		a.dialogAction(dismissPanel)
 	}
 	if abs(x-a.Width) <= splitGrab {
-		a.drag = "split"
+		if doubleClick {
+			full := a.maxSidebarWidth()
+			if a.Width >= full {
+				a.Width = min(defaultSidebarWidth, full)
+			} else {
+				a.Width = full
+			}
+		} else {
+			a.drag = "split"
+		}
 		return
 	}
 	if x < a.Width {
