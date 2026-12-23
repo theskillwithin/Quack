@@ -34,6 +34,7 @@ type dialogLayout struct {
 	panel box
 	parts [partCount]box
 	count int // room for the match count at the end of the query
+	steps int // room past the query for arrows inside its frame
 }
 
 // Reserve space below the document when the controls and a useful query
@@ -54,9 +55,10 @@ func (a *app) findBar(h, field int) dialogLayout {
 	x, y := a.Width, a.contentBottom()-h
 	l := dialogLayout{panel: box{x, y, a.w - x, h}}
 	mid := y + 8 + field/2
-	// Both rows end where the options and the Replace buttons begin.
+	// Both fields end where the options and the Replace buttons begin. The
+	// arrows sit inside the query's frame.
 	edge := a.w - 279
-	start, end := x+44, edge-68
+	start, end := x+44, edge-66
 	l.count = 110
 	l.parts[dismissPanel] = box{a.w - 37, mid - 15, 28, 30}
 	l.parts[caseOption] = box{a.w - 267, mid - 14, 106, 28}
@@ -69,8 +71,9 @@ func (a *app) findBar(h, field int) dialogLayout {
 		} else {
 			l.parts[toggleReplace] = box{x + 8, mid - 15, 28, 30}
 		}
-		l.parts[prevMatch] = box{end + 6, mid - 15, 30, 30}
-		l.parts[nextMatch] = box{end + 38, mid - 15, 30, 30}
+		l.steps = edge - end
+		l.parts[prevMatch] = box{end, mid - 15, 30, 30}
+		l.parts[nextMatch] = box{end + 32, mid - 15, 30, 30}
 	}
 	l.parts[queryField] = box{start, y + 8, end - start, field}
 	if a.dialog == "replace" {
@@ -401,7 +404,11 @@ func (a *app) dialogField(l dialogLayout, id dialogPart, placeholder string) {
 			edge = a.red
 		}
 	}
-	a.well(b, 6, edge, focused)
+	frame := b
+	if id == queryField {
+		frame.w += l.steps
+	}
+	a.well(frame, 6, edge, focused)
 	text := l.textBox(id)
 	if text.x-b.x > 10 {
 		a.icon(iconSearch, b.x+17, b.y+b.h/2, a.dim)
@@ -415,7 +422,11 @@ func (a *app) dialogIcon(id dialogPart, b box, icon symbol) {
 		color = a.muted.opacity(155)
 	} else {
 		over := b.has(a.mx, a.my)
-		if over || id == prevMatch || id == nextMatch {
+		step := id == prevMatch || id == nextMatch
+		if step {
+			color = a.fg
+		}
+		if over || step && a.findBarHeight() == 0 {
 			color = a.fg
 			a.buttonFace(b.inset(1), 6, a.buttonBase(over), over && a.dialogPressed == id)
 		}
