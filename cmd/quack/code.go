@@ -556,8 +556,8 @@ func (a *app) drawMatch(x, y, w int, selected, target bool) {
 		a.fill(x, y, w, a.lh, a.blue)
 		text = a.bg
 	case target:
-		a.fill(x-1, y, w+2, a.lh, a.blue)
-		a.fill(x, y+1, w, a.lh-2, a.active)
+		a.fill(x-2, y, w+4, a.lh, a.blue)
+		a.fill(x, y+2, w, a.lh-4, a.previewFill())
 	default:
 		a.fill(x, y, w, a.lh, a.match)
 		a.fill(x, y+a.lh-2, w, 2, a.gold)

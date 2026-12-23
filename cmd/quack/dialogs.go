@@ -39,7 +39,7 @@ type dialogLayout struct {
 // Reserve space below the document when the controls and a useful query
 // field can share a row. Short windows keep the movable compact panel.
 func (a *app) findBarHeight() int {
-	if !a.findOpen() || a.w-a.Width < 680 || a.contentBottom()-a.barHeight() < 380 || a.doc() == nil || a.doc().binary() {
+	if !a.findOpen() || a.w-a.Width < 580 || a.contentBottom()-a.barHeight() < 380 || a.doc() == nil || a.doc().binary() {
 		return 0
 	}
 	field := max(36, a.fieldLine()+8)
@@ -56,12 +56,18 @@ func (a *app) findBar(h, field int) dialogLayout {
 	mid := y + 8 + field/2
 	// The query and its two navigation buttons share the replacement
 	// field's width. Keep the options aligned with the editing actions.
-	edge := a.w - 279
-	start, end := x+44, edge-74
+	button := 106
 	l.count = 120
+	if l.panel.w < 680 {
+		button, l.count = 96, 96
+	}
+	second := a.w - 49 - button
+	first := second - 6 - button
+	edge := first - 12
+	start, end := x+44, edge-74
 	l.parts[dismissPanel] = box{a.w - 37, mid - 15, 28, 30}
-	l.parts[caseOption] = box{a.w - 267, mid - 14, 106, 28}
-	l.parts[wordOption] = box{a.w - 155, mid - 14, 106, 28}
+	l.parts[caseOption] = box{first, mid - 14, button, 28}
+	l.parts[wordOption] = box{second, mid - 14, button, 28}
 	if a.finder.selection {
 		start, end = x+94, edge
 	} else {
@@ -77,9 +83,9 @@ func (a *app) findBar(h, field int) dialogLayout {
 	if a.dialog == "replace" {
 		y += field + 14
 		if !a.finder.selection {
-			l.parts[replaceOne] = box{a.w - 267, y + (field-34)/2, 106, 34}
+			l.parts[replaceOne] = box{first, y + (field-34)/2, button, 34}
 		}
-		l.parts[replaceEvery] = box{a.w - 155, y + (field-34)/2, 106, 34}
+		l.parts[replaceEvery] = box{second, y + (field-34)/2, button, 34}
 		l.parts[replaceField] = box{start, y, edge - start, field}
 	}
 	return l
@@ -204,11 +210,11 @@ func (l *dialogLayout) hit(x, y int) dialogPart {
 func (l *dialogLayout) textBox(id dialogPart) box {
 	b := l.parts[id]
 	pad := 10
-	if id == queryField && l.parts[toggleReplace].w > 0 && b.w >= 152 {
-		pad = 32
-	}
 	if id == queryField {
 		b.w -= l.count
+		if l.parts[toggleReplace].w > 0 && b.w >= 152 {
+			pad = 32
+		}
 	}
 	return box{b.x + pad, b.y + 2, b.w - pad - 9, b.h - 4}
 }
@@ -257,7 +263,7 @@ func (a *app) uncoverMatch() {
 			start, _ := d.root.xy(hit.lo(), size)
 			directions := d.root.lineDirections(y, size)
 			left, end := directions.edge(start), directions.edge(x)
-			a.revealRange(columns, min(left, end)*a.cw, max(left, end)*a.cw, 2*a.cw)
+			a.revealRange(columns, min(left, end)*a.cw, max(left, end)*a.cw, 1)
 		}
 		right, line = a.codeX()+x*a.cw-int(columns.destination()), a.viewRow(y)
 	}
@@ -369,7 +375,11 @@ func (a *app) disabledPart(id dialogPart) bool {
 		_, ok := a.lineTarget()
 		return !ok
 	}
-	return (id == prevMatch || id == nextMatch || id == replaceOne || id == replaceEvery) && a.findQuery() == ""
+	switch id {
+	case prevMatch, nextMatch, replaceOne, replaceEvery:
+		return a.findQuery() == "" || a.matchSummary().noMatches
+	}
+	return false
 }
 
 func (a *app) dialogButton(id dialogPart, b box, label string) {
@@ -403,8 +413,8 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 		a.rounded(b, 6, a.border)
 		a.rounded(b.inset(1), 5, a.top)
 	} else if disabled && id == connectRemote {
-		a.rounded(b, 6, a.pane.mix(a.blue, 42))
-		fg = a.dim
+		a.rounded(b, 6, a.pane.mix(a.fg, 24))
+		fg = a.muted
 	} else if disabled {
 		// An outline, like Commit before there is anything to commit.
 		a.rounded(b, 6, a.border)

@@ -98,7 +98,7 @@ func TestMatchColorsLeaveRowCacheAlone(t *testing.T) {
 	}
 	for i := range themes {
 		p := &themes[i]
-		if contrast(p.fg, p.match) < 4.5 || contrast(p.bg, p.blue) < 4.5 || contrast(p.fg, p.active) < 4.5 {
+		if contrast(p.fg, p.match) < 4.5 || contrast(p.bg, p.blue) < 4.5 || contrast(p.fg, p.previewFill()) < 4.5 {
 			t.Errorf("%s: match text is hard to read", p.name)
 		}
 	}

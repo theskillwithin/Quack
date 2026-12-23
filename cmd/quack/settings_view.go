@@ -6,6 +6,7 @@ import (
 )
 
 const fontRow = 30
+const speedScaleHeight = 18
 
 func (a *app) control(id setting, b box) bool {
 	s := a.settings
@@ -72,7 +73,8 @@ func (a *app) settingsView() {
 	}
 	const sectionH = 50
 	rows := (len(editor) + len(tools) + len(scrolling) + 4) / columns
-	s.height = 382 + previewH + 3*sectionH + rows*44 + 2*68 + 28
+	// Leave a line for the non-linear speed scale above its explanation.
+	s.height = 382 + previewH + 3*sectionH + rows*44 + 2*68 + speedScaleHeight + 28
 	if a.cadence.discrete {
 		s.height += 68
 	} else if s.focus >= powerSlider && s.focus <= powerUp {
@@ -152,8 +154,8 @@ func (a *app) settingsView() {
 		for i, item := range items {
 			b := box{x + i%columns*(w/columns), nextY + i/columns*44, w / columns, 40}
 			if item.id == semanticHighlighting && !a.prefs.EnableLSP {
-				a.toggleSwitch(box{b.x, b.y + 10, 36, 20}, item.on, false, false)
-				a.rounded(box{b.x, b.y + 10, 36, 20}, 10, a.pane.opacity(117))
+				// The knob remembers the preference while LSP is off.
+				a.switchFace(box{b.x, b.y + 10, 36, 20}, item.on, false, a.border, a.muted)
 				end := a.text(b.x+46, b.y+25, item.label, a.dim)
 				if end+12+a.width(&a.small, "Requires LSP") < b.x+b.w {
 					a.note(end+12, b.y+24, "Requires LSP", a.muted)
@@ -167,14 +169,16 @@ func (a *app) settingsView() {
 	paired := func(id setting, label string, enabled bool, detail string) box {
 		a.toggleRow(box{x, nextY, w / columns, 40}, id, label, enabled)
 		right := box{x + w - 136, nextY + 1, 136, 38}
+		labelX := max(x+w/2, right.x-16-a.width(&a.ui, detail))
 		if columns == 1 {
 			right.y += 44
+			labelX = x + 46
 		}
 		ink := a.fg
 		if !enabled {
 			ink = a.dim
 		}
-		a.text(max(x+(columns-1)*(w/columns), right.x-16-a.width(&a.ui, detail)), right.y+24, detail, ink)
+		a.text(labelX, right.y+24, detail, ink)
 		nextY += 88 / columns
 		return right
 	}
@@ -189,7 +193,7 @@ func (a *app) settingsView() {
 	section("Scrolling", scrolling)
 	row := box{x, nextY, w, 38}
 	a.scrollSlider(row, speedSlider, "Scroll speed", "At 0, each wheel step moves one line without animation.")
-	row.y += 68
+	row.y += 68 + speedScaleHeight
 	a.scrollSlider(row, smoothSlider, "Smooth factor", "Higher values reach the target faster. At 1, scrolling is immediate.")
 	if a.cadence.discrete {
 		row.y += 68
@@ -222,7 +226,6 @@ func (a *app) scrollSlider(b box, id setting, label, hint string) {
 	active := a.control(id, box{track.x - 10, b.y, track.w + 20, b.h})
 	// In narrow windows the hint can run underneath the stepper.
 	hintY := steps.y + steps.h + 13
-	hintWidth := b.w
 	v := (value - control.low) / (control.high - control.low)
 	if id == speedSlider {
 		v = value / 2
@@ -234,15 +237,13 @@ func (a *app) scrollSlider(b box, id setting, label, hint string) {
 		highest := strconv.Itoa(maxScrollSpeed) + "×"
 		middle := track.x + (track.w-a.width(&a.small, normal))/2
 		right := track.x + track.w - a.width(&a.small, highest)
-		hintWidth = middle - b.x - 16
-		if a.width(&a.small, hint) > hintWidth {
-			hint = "0 turns off animation."
-		}
-		if end := a.note(middle, hintY, normal, a.dim); end+16 <= right {
+		a.note(track.x, hintY, "0", a.dim)
+		if end := a.note(middle, hintY, normal, a.dim); end+10 <= right {
 			a.note(right, hintY, highest, a.dim)
 		}
+		hintY += speedScaleHeight
 	}
-	a.note(b.x, hintY, a.fitLabel(&a.small, hint, hintWidth, ellipsisEnd), a.dim)
+	a.note(b.x, hintY, a.fitLabel(&a.small, hint, b.w, ellipsisEnd), a.dim)
 	x := track.x + int(math.Round(v*float64(track.w)))
 	y := b.y + b.h/2
 	a.well(box{track.x, y - 3, track.w, 6}, 3, a.thumb, false)
@@ -346,13 +347,17 @@ func (a *app) toggleRow(b box, id setting, label string, on bool) {
 }
 
 func (a *app) toggleSwitch(track box, on, over, pressed bool) {
-	fill, knob := a.thumb, ink(0xffffff)
+	fill := a.thumb
 	if on {
 		fill = a.blue.mix(a.top, 45)
 	}
 	if over {
 		a.rounded(track.inset(-2), 12, a.blue.opacity(53))
 	}
+	a.switchFace(track, on, pressed, fill, 0xffffff)
+}
+
+func (a *app) switchFace(track box, on, pressed bool, fill, knob ink) {
 	a.rounded(track, 10, fill)
 	dot := box{track.x + 2, track.y + 2, 16, 16}
 	if on {

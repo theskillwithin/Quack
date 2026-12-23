@@ -318,8 +318,9 @@ type findScope struct {
 }
 type findSummary struct {
 	findScope
-	label  string
-	target cursor
+	label     string
+	target    cursor
+	noMatches bool // true only for a completed count
 }
 
 // A preview points to the next hit without moving the document's caret.
@@ -398,6 +399,7 @@ func (a *app) matchSummary() findSummary {
 	if result.scoped {
 		result.target = cursor{}
 	}
+	result.noMatches = err == nil && total == 0
 	a.finder.summary = result
 	return result
 }

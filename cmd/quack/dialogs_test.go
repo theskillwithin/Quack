@@ -196,11 +196,34 @@ func TestReplacePreviewRevealsClippedHit(t *testing.T) {
 	d := a.doc()
 	d.root = tiny(strings.Repeat("x", 90) + "flag")
 	a.prompt("replace")
+	if a.findBarHeight() == 0 {
+		t.Fatal("the editor is wide enough to dock the panel")
+	}
 	a.typed("flag")
 	a.key(event{key: "Tab"})
 	columns := a.editorColumns()
 	if d.main() != point(0) || int(columns.destination())+columns.height < 94*a.cw {
 		t.Fatal("preview clipped the hit or moved the caret")
+	}
+}
+
+func TestFindWithNoHits(t *testing.T) {
+	a := scrollApp()
+	a.prompt("replace")
+	a.typed("absent")
+	for _, id := range []dialogPart{prevMatch, nextMatch, replaceOne, replaceEvery} {
+		if !a.disabledPart(id) {
+			t.Fatal("enabled action with zero matches", id)
+		}
+	}
+	a.field.set("xx")
+	if a.disabledPart(nextMatch) {
+		t.Fatal("matching query did not restore navigation")
+	}
+	// A large file with no synchronous count is not a zero-match result.
+	a.doc().root = tiny(strings.Repeat(" ", 1<<20) + "xx")
+	if a.disabledPart(replaceOne) {
+		t.Fatal("uncounted search must remain available")
 	}
 }
 

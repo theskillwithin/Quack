@@ -48,6 +48,8 @@ var themes = []palette{
 	},
 }
 
+func (p *palette) previewFill() ink { return p.active.mix(p.blue, 40) }
+
 func themeFor(name string) *palette {
 	for i := range themes {
 		if themes[i].name == name {
