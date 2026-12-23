@@ -93,6 +93,18 @@ func (a *app) fileIcon(x, y int, name string) {
 }
 func (a *app) drawSearch() {
 	row := a.searchRow()
+	if tabs := a.sidebarTabs(); tabs.w > 0 {
+		a.drawSidebarTabs(tabs)
+		if row.h == 0 {
+			return
+		}
+		edge := a.border
+		if a.focus == "search" || a.focus == "historyQuery" {
+			edge = edge.mix(a.blue, 130)
+		}
+		a.rounded(row.inset(3), 6, edge)
+		a.rounded(row.inset(4), 5, a.pane)
+	}
 	if f := a.historyField(); f != nil {
 		a.drawHistorySearch(row, f)
 		return
@@ -131,7 +143,7 @@ func (a *app) drawSearch() {
 		}
 	}
 	a.fill(0, row.y+row.h-1, a.Width, 1, a.border)
-	if a.focus == "search" {
+	if a.focus == "search" && a.sidebarTabs().w == 0 {
 		a.fill(row.x, row.y+row.h-2, row.w, 2, a.blue)
 	}
 }

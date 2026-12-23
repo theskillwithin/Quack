@@ -53,6 +53,13 @@ func (a *app) backBox() box {
 }
 
 func (a *app) searchRow() box {
+	if tabs := a.sidebarTabs(); tabs.w > 0 {
+		h := 0
+		if a.sidebarView() == searchView || a.historyField() != nil {
+			h = max(36, a.fieldLine()+6)
+		}
+		return box{0, tabs.h, a.Width, h}
+	}
 	if a.frameStyle() == macFrame {
 		return box{0, a.barHeight(), a.Width, max(36, a.fieldLine()+6)}
 	}
@@ -97,7 +104,7 @@ func (a *app) popupOpen() bool {
 // Handle logo drags ourselves so SDL also delivers right and middle clicks.
 func (a *app) setDragArea(area box) {
 	var side, arrow box
-	if a.frameStyle() == macFrame && a.settings == nil {
+	if a.frameStyle() == macFrame && a.settings == nil && a.sidebarTabs().w == 0 {
 		left := a.titleInset()
 		side = box{left, 0, max(0, a.Width-left-splitGrab), area.h}
 	}

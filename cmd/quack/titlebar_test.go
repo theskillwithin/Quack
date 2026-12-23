@@ -330,3 +330,47 @@ func TestIconCoverage(t *testing.T) {
 		}
 	}
 }
+
+func TestSidebarViewSwitching(t *testing.T) {
+	root, run := gitFixture(t)
+	run("commit", "-qm", "base", "--allow-empty")
+	a := historyApp(t, root)
+	a.Width, a.h, a.focus = 320, 600, "tree"
+	for _, style := range []frameStyle{customFrame, macFrame} {
+		a.win = &window{style: style, layoutScale: 1}
+		row := a.sidebarTabs()
+		if row.x < a.titleInset() || row.w == 0 || row.x+row.w > a.Width-splitGrab {
+			t.Fatal("sidebar tabs overlap the window controls or resize handle", row)
+		}
+		click := func(view sidebarView) {
+			t.Helper()
+			b := sidebarTab(row, view)
+			for _, kind := range []int{evDown, evUp} {
+				a.mouse(event{kind: kind, button: 1, x: b.x + b.w/2, y: b.h / 2})
+			}
+			if a.sidebarView() != view || a.sidebarTabs() != row {
+				t.Fatalf("view %v not selected or shifted after click", view)
+			}
+		}
+		click(searchView)
+		if a.focus != "search" || a.searchBox().y < row.h {
+			t.Fatal("search did not receive focus below the tabs")
+		}
+		a.search.set("needle")
+		a.Width = 240
+		if a.sidebarTabs().w != 0 || a.searchRow().h == 0 || a.search.text != "needle" {
+			t.Fatal("compact search lost the query")
+		}
+		a.Width = 320
+		click(changesView)
+		click(historyView)
+		waitHistory(t, a)
+		if a.historyField() == nil || a.gitView != nil {
+			t.Fatal("history did not replace the changes view")
+		}
+		click(filesView)
+		if a.searchRow().h != 0 || a.sidebarList().top() != row.h {
+			t.Fatal("file list did not reclaim search row")
+		}
+	}
+}

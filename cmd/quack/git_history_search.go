@@ -145,7 +145,7 @@ func (a *app) drawHistorySearch(row box, f *input) {
 	}
 	a.inputBox(f, field, "Search history", a.focus == "historyQuery")
 	a.fill(0, row.y+row.h-1, a.Width, 1, a.border)
-	if a.focus == "historyQuery" {
+	if a.focus == "historyQuery" && a.sidebarTabs().w == 0 {
 		a.fill(row.x, row.y+row.h-2, row.w, 2, a.blue)
 	}
 }
