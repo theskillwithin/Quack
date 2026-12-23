@@ -186,3 +186,30 @@ func TestSearchShortcutTextEvents(t *testing.T) {
 		}
 	}
 }
+
+func TestQuickOrder(t *testing.T) {
+	a := scrollApp()
+	a.quick, a.search.text = true, "git_history_"
+	a.resultList = resultList{resultSelect: -1}
+	a.output = make(chan result, 8)
+	for _, name := range []string{"cmd/git_file_history_test.go", "cmd/git_history_view.go", "git_history_old/a.go", "cmd/old_git_history_.go", "cmd/Git_History_test.go"} {
+		a.output <- result{path: name, pos: -1}
+	}
+	a.drain()
+	want := []string{"cmd/git_history_view.go", "cmd/Git_History_test.go", "cmd/old_git_history_.go", "git_history_old/a.go", "cmd/git_file_history_test.go"}
+	for i, v := range a.results {
+		if v.path != want[i] {
+			t.Fatal("wrong order", a.results)
+		}
+	}
+	if len(a.results) != len(want) || a.resultSelect != 0 {
+		t.Fatal("best match isn't selected", a.resultSelect, len(a.results))
+	}
+	// A row the user moved to stays selected when better ones arrive.
+	a.resultSelect = 3
+	a.output <- result{path: "git_history_new.go", pos: -1}
+	a.drain()
+	if a.results[a.resultSelect].path != want[3] {
+		t.Fatal("selection moved to another file")
+	}
+}

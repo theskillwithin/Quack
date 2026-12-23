@@ -119,6 +119,8 @@ func (v result) excerptParts() (string, string, string) {
 
 // A fixed-height detail keeps the selected hit in context without moving
 // the rows under the pointer as the selection changes.
+const searchDetailHeight = 66
+
 func (a *app) searchDetail() (result, int) {
 	view := a.sidebarResults()
 	if view == nil || view.quickResults || a.Width < 240 || a.contentBottom()-a.barHeight() < 460 ||
@@ -129,13 +131,17 @@ func (a *app) searchDetail() (result, int) {
 	if v.line == 0 {
 		return result{}, 0
 	}
-	return v, 66
+	// Take the leftover space so the last result above isn't cut in half.
+	row := a.searchRow()
+	rows := a.contentBottom() - searchControlsHeight - searchDetailHeight - row.y - row.h - a.syncHeight() - treePad
+	return v, searchDetailHeight + max(0, rows)%a.sidebarStride()
 }
 
 func (a *app) drawSearchDetail(v result, y, height int) {
 	a.clip = box{0, y, a.Width - 1, height}
 	a.fill(0, y, a.Width-1, height, a.top)
 	a.fill(0, y, a.Width-1, 1, a.border)
+	y += (height - searchDetailHeight) / 2
 	room := a.Width - 24
 	location := v.path + ":" + strconv.Itoa(v.line)
 	a.note(12, y+17, a.fitName(&a.small, location, room), a.blue)

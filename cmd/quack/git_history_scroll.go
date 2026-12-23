@@ -76,15 +76,6 @@ func (a *app) drawHistoryTrack(rows, s scrollList) {
 		color = a.muted
 	}
 	a.rounded(box{thumb.x, mid - 3, thumb.w, 6}, 3, color)
-	// Naming a range of lanes only helps beside a graph with more than one.
-	forks := false
-	last := min(len(a.history.rows), rows.index(rows.top()+rows.height)+1)
-	for i := rows.index(rows.top()); i < last && !forks; i++ {
-		forks = a.historyTextColumns(i) > 1
-	}
-	if !forks && a.drag != "historyScroll" {
-		return
-	}
 	first := s.offset() / s.stride
 	end := (s.offset() + s.height + s.stride - 1) / s.stride
 	label := strconv.Itoa(first+1) + "–" + strconv.Itoa(end) + " of " + strconv.Itoa(s.count)
