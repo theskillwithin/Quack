@@ -158,8 +158,8 @@ func (a *app) settingsView() {
 				a.switchFace(box{b.x, b.y + 10, 36, 20}, item.on, false, a.border, a.muted)
 				end := a.text(b.x+46, b.y+25, item.label, a.dim)
 				hint := "Requires LSP"
-				if item.on && end+12+a.width(&a.small, "On · Requires LSP") < b.x+b.w {
-					hint = "On · Requires LSP"
+				if item.on && end+12+a.width(&a.small, "Saved on · Requires LSP") < b.x+b.w {
+					hint = "Saved on · Requires LSP"
 				}
 				if end+12+a.width(&a.small, hint) < b.x+b.w {
 					a.note(end+12, b.y+24, hint, a.muted)

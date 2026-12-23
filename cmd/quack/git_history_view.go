@@ -167,6 +167,7 @@ type historyHit struct {
 const (
 	historyRowHeight = 42 // the subject above its details
 	historyWrap      = 17 // a second subject line
+	historyFullRow   = historyRowHeight + historyWrap
 	historyMeta      = 12 // center of the details, from the row's bottom edge
 	historyPill      = 16
 )
@@ -198,8 +199,8 @@ func (a *app) historyExtra() int {
 
 // A long subject takes the details' line in the other rows, so the list
 // stays compact without cutting titles off. Branch names always show.
-func (a *app) historyDetails(i int) bool {
-	if i == a.history.selected || len(a.history.rows[i].refs) > 0 {
+func (a *app) historyDetails(s scrollList, i int) bool {
+	if s.stride >= historyFullRow || i == a.history.selected || len(a.history.rows[i].refs) > 0 {
 		return true
 	}
 	_, rest := a.historySubject(i)
@@ -221,13 +222,20 @@ func (a *app) historyRoom(i int) int {
 
 // Center of the hash, branch and author line.
 func (s scrollList) historyMetaLine(i int) int {
-	return s.origin() + s.rowTop(i+1) - historyMeta - (s.stride-historyRowHeight)/2
+	return s.origin() + s.rowTop(i+1) - historyMeta - s.historyPadding()
+}
+
+func (s scrollList) historyPadding() int {
+	if s.stride >= historyFullRow {
+		return (s.stride - historyFullRow) / 2
+	}
+	return (s.stride - historyRowHeight) / 2
 }
 
 // Only the metadata line contains branch and hash targets.
 func (a *app) historyHitAt(i, x, y int) historyHit {
 	s := a.sidebarList()
-	if abs(y-s.historyMetaLine(i)) > historyPill/2 || !a.historyDetails(i) {
+	if abs(y-s.historyMetaLine(i)) > historyPill/2 || !a.historyDetails(s, i) {
 		return historyHit{commit: &a.history.rows[i], ref: -1}
 	}
 	return a.historyTarget(i, x)
@@ -476,11 +484,15 @@ func (a *app) drawHistory(s scrollList) {
 		a.fill(l.hash, y+height-1, a.clip.w-l.hash-6, 1, a.border)
 		font, room := a.historyFont(c), a.historyRoom(i)
 		first, rest := a.historySubject(i)
-		second := rest != "" && i != h.selected && len(c.refs) == 0
-		if rest != "" && !second && height == s.stride {
+		twoLines := height >= historyFullRow
+		second := rest != "" && !twoLines && i != h.selected && len(c.refs) == 0
+		if rest != "" && !second && !twoLines {
 			first = c.subject // one line, cut short beside a branch name
 		}
-		baseline := y + s.stride/2 - 4
+		baseline := y + historyRowHeight/2 - 4 + s.historyPadding()
+		if twoLines && rest == "" {
+			baseline += historyWrap / 2
+		}
 		a.label(font, l.hash, baseline, a.fitLabel(font, first, room, ellipsisEnd), a.fg)
 		if second {
 			x := l.hash + room - a.width(&a.small, age)
@@ -488,7 +500,7 @@ func (a *app) drawHistory(s scrollList) {
 			a.label(font, l.hash, mid+4, a.fitLabel(font, rest, x-12-l.hash, ellipsisEnd), a.fg)
 			continue
 		}
-		if height > s.stride {
+		if twoLines && rest != "" {
 			a.label(font, l.hash, baseline+historyWrap, a.fitLabel(font, rest, room, ellipsisEnd), a.fg)
 		}
 		// Tint each hash enough to tell it from the author. Keep the full lane

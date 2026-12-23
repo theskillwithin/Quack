@@ -23,10 +23,10 @@ func (a *app) drawSearchResult(view *resultList, i, mid int, wrap bool) {
 			step := a.sidebarStride()
 			if !prev || mid-step < a.clip.y {
 				number := strconv.Itoa(v.line)
-				a.note(left-11-a.width(&a.small, number), mid+4, number, a.dim)
+				a.note(left-15-a.width(&a.small, number), mid+4, number, a.dim)
 			}
 			if prev || next {
-				x, top := left-6, mid-step/2
+				x, top := left-10, mid-step/2
 				end := top + step
 				if wrap {
 					end += searchDetailLine
@@ -200,7 +200,7 @@ func (a *app) excerptLeft(v result) int {
 	if v.line == 0 {
 		return 36
 	}
-	return max(36, a.width(&a.small, strconv.Itoa(v.line))+18)
+	return max(41, a.width(&a.small, strconv.Itoa(v.line))+22)
 }
 
 // Without room for the detail, the selected match takes a second line.
@@ -235,7 +235,13 @@ func (a *app) searchDetail() (result, int) {
 	// Take the leftover space so the last result above isn't cut in half.
 	row := a.searchRow()
 	rows := a.contentBottom() - searchControlsHeight - searchDetailHeight - row.y - row.h - a.syncHeight() - treePad
-	return v, searchDetailHeight + max(0, rows)%a.sidebarStride()
+	height := searchDetailHeight
+	// On a tall desktop reserve three lines of context for long hits.
+	if rows >= 24*a.sidebarStride()+searchDetailLine {
+		height += searchDetailLine
+		rows -= searchDetailLine
+	}
+	return v, height + max(0, rows)%a.sidebarStride()
 }
 
 func (a *app) drawSearchDetail(v result, y, height int) {

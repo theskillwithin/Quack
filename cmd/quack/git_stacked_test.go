@@ -74,7 +74,7 @@ func TestStackedResize(t *testing.T) {
 		p.row = position(p.rightRows.view(line)) + .5
 		a.w = 1500
 		a.bindEditor()
-		if p.stacked || a.handlers != nil || p.rightRows.source(int(p.row)) != line {
+		if p.stacked || a.handlers != &wrappedEditor || p.rightRows.source(int(p.row)) != line {
 			t.Fatal("wide window", p.stacked, p.row, line)
 		}
 		a.w = narrow

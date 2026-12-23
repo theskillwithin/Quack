@@ -411,6 +411,11 @@ func TestMinimapRevisionScroll(t *testing.T) {
 	a.revision = p
 	for _, split := range []bool{false, true} {
 		p.split, p.row = split, 0
+		// Measure the same layout the mouse will hit after changing views.
+		a.bindEditor()
+		if split {
+			waitWrappedMap(t, a)
+		}
 		s := a.editorList()
 		panel := a.mapPanel(s)
 		if !s.minimap || panel.y != a.barHeight()+revisionBar || panel.y+panel.h != a.contentBottom() || panel.x != a.editorRight() {
@@ -432,7 +437,7 @@ func TestMinimapRevisionScroll(t *testing.T) {
 		a.mouse(event{kind: evUp, x: x, y: a.h, button: 1})
 		a.animateScroll(a.wheel.input.Add(time.Second))
 		if s.offset() != s.limit() || a.focus != "tree" || p.right || d.row != 0 || p.old.main().Head != 0 || d.main().Head != 0 {
-			t.Fatal("drag changed focus, moved a caret or missed the bottom")
+			t.Fatalf("drag changed focus, moved a caret or missed the bottom (split=%t, offset=%d, limit=%d)", split, s.offset(), s.limit())
 		}
 	}
 	a.w = a.Width + 2*(splitMinColumns*a.cw+a.gutter()) + minMapWidth

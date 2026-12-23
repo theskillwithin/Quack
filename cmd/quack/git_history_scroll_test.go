@@ -101,6 +101,29 @@ func TestHistorySelectedSubject(t *testing.T) {
 	}
 }
 
+func TestDesktopHistoryDetails(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h = 320, 1000
+	a.ui = a.small
+	a.history = &gitHistory{columns: 1, rows: []historyCommit{
+		{subject: "Short"}, {subject: strings.Repeat("a longer title ", 4)},
+	}}
+	s := a.sidebarList()
+	x := a.historyLayout(1).hash
+	if !a.historyHitAt(1, x, s.historyMetaLine(1)).hash || a.historyHitAt(1, x, s.historyMetaLine(1)-historyWrap).hash {
+		t.Fatal("only the metadata on the third line should copy a hash")
+	}
+	a.history.selected = 1
+	if a.sidebarList().rowTop(2) != s.rowTop(2) {
+		t.Fatal("selecting a long subject moved the next commit")
+	}
+	a.h, a.history.selected = 640, 0
+	if a.historyHitAt(1, x, a.sidebarList().historyMetaLine(1)).hash {
+		t.Fatal("the second line of the subject should not copy a hidden hash")
+	}
+}
+
 func TestHistoryTextClearsForks(t *testing.T) {
 	a := scrollApp()
 	a.Width = 320

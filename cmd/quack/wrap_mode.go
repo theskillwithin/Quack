@@ -39,8 +39,9 @@ func (a *app) wrapEnabled(name string) bool {
 	if on, ok := a.Wraps[name]; ok {
 		return on
 	}
-	// Narrow comparisons show whole lines. A file override still wins.
-	if p := a.revision; p != nil && p.old != nil && p.split && p.stacked && name == a.wrapPath() {
+	// Even on a large display the changed words can fall beyond both
+	// pane edges. Wrap comparisons unless this file has an override.
+	if p := a.revision; p != nil && p.old != nil && p.split && name == a.wrapPath() {
 		return true
 	}
 	return a.prefs.WordWrap

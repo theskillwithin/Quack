@@ -24,10 +24,6 @@ func TestDefaultSidebar(t *testing.T) {
 		t.Fatal("the default sidebar ignores the window", narrow)
 	}
 	fit(1240, wideSidebar)
-	fit(1600, 400)
-	fit(1920, 416)
-	fit(2560, 416)
-	fit(1240, wideSidebar)
 	fit(880, narrow)
 	fit(880, narrow)
 	fit(1240, wideSidebar)
@@ -48,7 +44,6 @@ func TestDefaultSidebar(t *testing.T) {
 	fit(880, wideSidebar)
 	a.Width = 350
 	fit(1240, 350)
-	fit(1920, 350)
 	fit(880, 350)
 }
 

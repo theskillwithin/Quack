@@ -190,16 +190,26 @@ func TestCompactWorkingDiff(t *testing.T) {
 	if d.main().Head != d.root.start(30) {
 		t.Fatal("refresh moved the caret")
 	}
-	a.w = 1600
-	a.bindEditor()
-	if a.handlers != nil || len(a.Wraps) != 0 {
-		t.Fatal("automatic wrapping escaped the compact view")
+	for _, width := range []int{1600, 1920} {
+		a.w = width
+		a.bindEditor()
+		a.editorList()
+		if p.stacked || a.handlers != &wrappedEditor || len(a.Wraps) != 0 {
+			t.Fatal("split view must wrap without changing the file setting", width)
+		}
+		base := p.rightRows.view(30)
+		if a.visualRow(base+1)-a.visualRow(base) < 2 {
+			t.Fatal("long change clipped in split view", width)
+		}
 	}
-	a.w = 800
-	a.bindEditor()
 	a.setWrap(a.activeName(), false)
 	if a.handlers != nil {
 		t.Fatal("explicit wrap override ignored")
+	}
+	a.w = 800
+	a.bindEditor()
+	if a.handlers != nil {
+		t.Fatal("resize lost the file override")
 	}
 	a.setWrap(a.activeName(), true)
 	a.closeRevision()

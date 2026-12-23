@@ -203,11 +203,18 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 	} else if h := a.history; h != nil {
 		s.pos, s.count = &h.row, len(h.rows)
 		s.stride = max(historyRowHeight, a.fieldLine()+19)
-		s.tall, s.extra = h.selected, a.historyExtra()
 		if !a.compactHistory() {
 			s.inset = gitHeaderHeight
 		}
 		s.height -= s.inset
+		// Keep a full line of author and hash on every commit when we
+		// can still show at least 14 of them. Otherwise expand on focus.
+		if s.height >= 14*historyFullRow {
+			s.stride = max(s.stride, historyFullRow)
+		}
+		if s.stride < historyFullRow {
+			s.tall, s.extra = h.selected, a.historyExtra()
+		}
 		if a.historyLanes(s) {
 			s.height -= historyTrackHeight
 		}
