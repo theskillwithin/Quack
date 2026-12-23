@@ -154,10 +154,12 @@ type historyHit struct {
 	hash, more bool
 }
 
+const historyMetaOffset = 16
+
 // Only the metadata line contains branch and hash targets.
 func (a *app) historyHitAt(i, x, y int) historyHit {
 	s := a.sidebarList()
-	if abs(y-(s.origin()+i*s.stride+s.stride/2+18)) > 9 {
+	if abs(y-(s.origin()+i*s.stride+s.stride/2+historyMetaOffset)) > 9 {
 		return historyHit{commit: &a.history.rows[i], ref: -1}
 	}
 	return a.historyTarget(i, x)
@@ -394,11 +396,10 @@ func (a *app) drawHistory(s scrollList) {
 		}
 		mid := y + s.stride/2
 		age := historyAge(now - c.when)
-		a.note(max(5, historyGraphX-10-a.width(&a.small, age)), mid+4, age, a.dim)
 		l := a.historyLayout(c)
 		tint := a.laneColor(c.lane)
 		a.historySubject(l.start, mid, c.subject)
-		mid += 18
+		mid += historyMetaOffset
 		if l.avatar != 0 {
 			a.drawAvatar(l.avatar, mid, 22, c.author, c.email, c.id)
 		}
@@ -414,8 +415,13 @@ func (a *app) drawHistory(s scrollList) {
 		if l.more.w > 0 {
 			a.note(l.more.x, mid+4, l.more.text, a.dim)
 		}
-		if l.subject < a.clip.w-18 {
-			a.note(l.subject, mid+4, a.fitLabel(&a.small, c.author, a.clip.w-l.subject-6, ellipsisEnd), a.dim)
+		end := a.clip.w - 6
+		if x := end - a.width(&a.small, age); x >= l.subject {
+			a.note(x, mid+4, age, a.dim)
+			end = x - 8
+		}
+		if end-l.subject >= 12 {
+			a.note(l.subject, mid+4, a.fitLabel(&a.small, c.author, end-l.subject, ellipsisEnd), a.dim)
 		}
 	}
 	// Edges span two row backgrounds. Include the preceding center even

@@ -435,7 +435,7 @@ func TestMinimapRevisionScroll(t *testing.T) {
 			t.Fatal("drag changed focus, moved a caret or missed the bottom")
 		}
 	}
-	a.w = a.Width + 2*(280+a.gutter()) + minMapWidth
+	a.w = a.Width + 2*(max(280, 40*a.cw)+a.gutter()) + minMapWidth
 	if a.mapWidth() != minMapWidth {
 		t.Fatal("missing narrow split overview")
 	}
