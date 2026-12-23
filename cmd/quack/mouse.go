@@ -546,7 +546,7 @@ func (a *app) mouse(e event) {
 		case y < topBar && a.strip.hit(x, y) != noButton:
 			icon = cursorHand
 		case y < topBar:
-			if _, ok := a.tabAt(x, y); ok || a.guest.has(x, y) {
+			if _, ok := a.tabAt(x, y); ok || tabContains(a.guest, x, y) {
 				icon = cursorHand
 			}
 		}
@@ -740,7 +740,7 @@ func (a *app) mouse(e event) {
 		return
 	}
 	if y < topBar {
-		if a.guest.has(x, y) {
+		if tabContains(a.guest, x, y) {
 			a.guestPress(e)
 			return
 		}
