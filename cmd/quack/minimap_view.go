@@ -227,7 +227,33 @@ func (a *app) drawMinimap(s scrollList) {
 	if past {
 		n--
 	}
-	for _, mark := range m.marks.runs {
+	a.drawChangeMarks(p, m.marks.runs, n, span)
+}
+
+// Keep change locations beside the narrow scrollbar when the overview
+// collapses. Its texture and cache are released, so use live row geometry.
+func (a *app) drawSplitMarks(s scrollList, p *revisionPreview) {
+	_, thumb := s.thumb()
+	if thumb == 0 || s.count < 2 {
+		return
+	}
+	inset := s.arrowHeight()
+	track := box{a.w - scrollW, s.top() + inset, scrollW, s.height - 2*inset}
+	n, span := min(s.count, mapRows), track.h
+	if s.scrollPastEnd {
+		n--
+		span -= thumb
+	}
+	var rows *visualRows
+	if a.handlers == &wrappedEditor {
+		rows = a.wrapGrid().index.rows
+	}
+	p.scrollMarks.update(&a.changes, p, s.count, rows)
+	a.drawChangeMarks(track, p.scrollMarks.runs, n, span)
+}
+
+func (a *app) drawChangeMarks(p box, marks []mapMark, n, span int) {
+	for _, mark := range marks {
 		color := a.gitNew
 		if mark.kind == 3 {
 			color = a.red
