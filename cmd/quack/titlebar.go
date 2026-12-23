@@ -1,6 +1,9 @@
 package main
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 const (
 	logoWidth       = 50
@@ -76,7 +79,7 @@ func (a *app) searchBox() box {
 	row := a.searchRow()
 	left := row.x + 34
 	if a.quick && a.search.text != "" && a.sidebarTabs().w > 0 {
-		left = row.x + 90
+		left = row.x + 26 + a.width(&a.small, a.quickScope())
 	} else if !a.showSearchIcon() {
 		left = row.x + 11
 	}
@@ -85,6 +88,17 @@ func (a *app) searchBox() box {
 		right = a.Width - 32
 	}
 	return box{left, row.y, right - left, row.h}
+}
+
+// What the query filters while the sidebar tabs still say Files.
+func (a *app) quickScope() string {
+	if a.quickCompare {
+		return "Compare"
+	}
+	if strings.HasPrefix(a.search.text, "@") {
+		return "Symbols"
+	}
+	return "Quick Open"
 }
 
 func (a *app) clearBox() box {

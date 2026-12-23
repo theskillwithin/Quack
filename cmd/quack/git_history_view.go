@@ -441,10 +441,16 @@ func (a *app) drawHistory(s scrollList) {
 		}
 		a.historySubject(l.start, mid, c.subject, font)
 		mid += historyMetaOffset
+		// The graph already carries the lane color. Reserve it here for the
+		// commit in use so a long list has one clear anchor.
+		hash := a.dim
+		if current || i == hover {
+			hash = tint
+		}
 		if l.avatar != 0 {
 			a.drawAvatar(l.avatar, mid, 22, c.author, c.email, c.id)
 		}
-		a.note(l.hash, mid+4, c.id[:7], tint)
+		a.note(l.hash, mid+4, c.id[:7], hash)
 		for j, b := range l.labels {
 			if b.w == 0 {
 				break

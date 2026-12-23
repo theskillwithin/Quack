@@ -267,7 +267,7 @@ func (a *app) drawRecent(l welcomeLayout, hit int) {
 		if item.remote {
 			path = strings.TrimPrefix(path, "ssh://")
 			if host, rest, found := strings.Cut(path, "/"); found {
-				prefix := host + "/"
+				prefix := host + ":/"
 				if room := width - a.width(&a.ui, prefix); room > 40 {
 					path = prefix + a.fitLabel(&a.ui, rest, room, ellipsisStart)
 				}

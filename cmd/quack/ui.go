@@ -130,13 +130,7 @@ func (a *app) drawSearch() {
 	}
 	showIcon := a.showSearchIcon()
 	if a.quick && a.search.text != "" && a.sidebarTabs().w > 0 {
-		scope := "Quick Open"
-		if a.quickCompare {
-			scope = "Compare"
-		} else if strings.HasPrefix(a.search.text, "@") {
-			scope = "Symbols"
-		}
-		a.note(12, mid+4, scope, a.blue)
+		a.note(12, mid+4, a.quickScope(), a.blue)
 		a.fill(field.x-6, mid-9, 1, 18, a.border)
 	} else if showIcon {
 		a.icon(icon, row.x+18, mid, tint)

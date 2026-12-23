@@ -77,6 +77,11 @@ func (r wrapRules) cut(b []byte, indent int) int {
 			n, w, _ = displayUnit(b[i:])
 		}
 		if col+w > r.cols && i != 0 {
+			// Let the space after a full row hang past the edge, instead of
+			// pushing the next row out of line with its statement.
+			if c == ' ' && n == 1 && text {
+				return i + 1
+			}
 			if cut != 0 {
 				return cut
 			}
@@ -104,6 +109,9 @@ func (r wrapRules) asciiCut(b []byte, indent int) int {
 	}
 	if b[0] == ' ' {
 		return r.cut(b, indent)
+	}
+	if b[n] == ' ' {
+		return n + 1
 	}
 	for i := n; i > 0; i-- {
 		if asciiOpportunity(b[i-1], r.code) {

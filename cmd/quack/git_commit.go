@@ -113,7 +113,7 @@ func (a *app) drawCommit() {
 	a.rounded(b.inset(1), 5, a.bg)
 	button := l.button
 	label, icon := "Commit", iconCheck
-	bg, fg := a.pane.mix(a.fg, 16), a.dim
+	bg, fg := a.pane, a.muted
 	if a.canCancelGit() {
 		label, icon, bg, fg = "Cancel", iconClose, a.bg.mix(a.red, 35), a.red
 	} else if a.canCommit() {
@@ -125,7 +125,12 @@ func (a *app) drawCommit() {
 	if (a.canCommit() || icon == iconClose) && button.has(a.mx, a.my) && !a.popupOpen() {
 		bg = bg.mix(a.fg, 42)
 	}
-	a.rounded(button, 6, bg)
+	if bg == a.pane {
+		a.rounded(button, 6, a.border)
+		a.rounded(button.inset(1), 5, bg)
+	} else {
+		a.rounded(button, 6, bg)
+	}
 	if button.w > 32 {
 		a.text(button.x+(button.w-a.width(&a.ui, label))/2, button.y+21, label, fg)
 	} else {

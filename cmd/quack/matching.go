@@ -207,9 +207,13 @@ func (a *app) drawSearchOptions() {
 	a.fill(0, y, a.Width-1, 1, a.border)
 	for i, s := range []string{"Case", "Word"} {
 		c := a.dim
+		b := box{6 + i*54, y + 3, 50, 23}
+		a.rounded(b, 5, a.border)
 		if i == 0 && !a.options.IgnoreCase || i == 1 && a.options.WholeWord {
 			c = a.blue
-			a.rounded(box{6 + i*54, y + 3, 50, 23}, 5, a.active)
+			a.rounded(b, 5, a.active)
+		} else {
+			a.rounded(b.inset(1), 4, a.top)
 		}
 		a.note(14+i*54, y+19, s, c)
 	}

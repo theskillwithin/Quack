@@ -332,7 +332,7 @@ func TestSearchExcerptKeepsMatchInNarrowSidebar(t *testing.T) {
 		p.ui.glyphs[r] = glyph{at: box{x: int(r), w: 8, h: 10}, advance: 8}
 	}
 	p.strong.glyphs = p.ui.glyphs
-	for columns, want := range map[int]string{3: "HIT", 7: "…eHITa…", 14: "beforeHITafter"} {
+	for columns, want := range map[int]string{3: "HIT", 7: "…HITaf…", 9: "…eHITaft…", 14: "beforeHITafter"} {
 		p.list = nil
 		p.drawExcerpt(result{preview: "beforeHITafter", previewAt: 6, length: 3}, 0, 8, columns*8)
 		var got []rune

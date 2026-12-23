@@ -371,7 +371,11 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 		a.focusRing(b, 6)
 	}
 	if disabled {
-		a.rounded(b, 6, a.bg.mix(a.fg, 12))
+		base := a.bg.mix(a.fg, 12)
+		if bg == a.blue {
+			base = a.bg.mix(a.blue, 30) // Still the primary action once it's ready.
+		}
+		a.buttonFace(b, 6, base, false)
 		fg = a.dim
 	} else {
 		a.buttonFace(b, 6, bg, over && a.dialogPressed == id)

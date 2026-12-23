@@ -285,7 +285,11 @@ func (a *app) drawTab(b tabArea, hover bool) {
 	}
 	right := close.x
 	if badge := title.kind.badge(); badge != "" && b.w >= title.inset+tabEnd+tabBadge {
-		a.note(right-tabBadge/2-a.width(&a.small, badge)/2, tabMid+4, badge, a.gitColor(title.kind))
+		color := a.gitColor(title.kind)
+		if a.inspection() != nil || a.review != nil {
+			color = a.muted // The canvas belongs to a commit, not to any tab.
+		}
+		a.note(right-tabBadge/2-a.width(&a.small, badge)/2, tabMid+4, badge, color)
 		right -= tabBadge
 	}
 	clip := a.clip

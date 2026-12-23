@@ -69,6 +69,7 @@ type painter struct {
 	avatarFace                 face
 	cw, lh                     int
 	list                       []quad
+	matchInks                  []matchInk
 	blink                      caretBlink
 	inputArea                  box
 	hasCaret, splitFrame       bool

@@ -198,7 +198,9 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 			}
 		}
 		a.clip = box{x, pane.y, max(0, min(right-x, width*a.cw)), pane.h}
+		glyphs := len(a.list)
 		next := a.drawCodeRow(row*2+side, buf, start, x, baseline, s.size, state, offset, colors[line], rtl)
+		a.colorMatches(glyphs)
 		if d.syntax != nil && full != nil && s.to == s.end {
 			d.syntax.remember(line+1, next)
 		}
