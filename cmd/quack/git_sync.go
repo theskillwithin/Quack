@@ -159,8 +159,20 @@ type syncState struct {
 func (a *app) syncVisible() bool {
 	return a.remote == nil && a.git.branch != "" && (a.gitView != nil || a.history != nil && a.history.file == "") && a.sidebarResults() == nil
 }
+
+// In History, group remote actions when neither direction has a
+// configured target. Keep sync progress and recovery controls visible.
+func (a *app) historyGitMenu() bool {
+	s := a.syncUI.snap
+	return a.history != nil && a.sidebarTabs().w > 0 && s.Push.Remote == "" && s.Pull.Remote == "" &&
+		!a.syncUI.recovery && !a.git.conflicts && s.Operation == ""
+}
+
 func (a *app) syncHeight() int {
 	if a.syncVisible() && a.syncUI.snap.Root != "" && a.inspection() == nil {
+		if a.historyGitMenu() {
+			return 30
+		}
 		height := 60
 		if a.syncUI.snap.Push.Remote != "" || a.syncUI.snap.Pull.Remote != "" {
 			height += 24
@@ -324,6 +336,7 @@ func (a *app) syncBar(x, y int, click bool) bool {
 		}
 		return true
 	}
+	menu := a.historyGitMenu()
 	if !click {
 		label := "Local refs · Fetch to refresh"
 		if stamp := u.fetched[s.Pull.Remote]; !stamp.IsZero() {
@@ -351,9 +364,28 @@ func (a *app) syncBar(x, y int, click bool) bool {
 			branch = "HEAD"
 		}
 		a.icon(iconBranch, 19, top+14, a.dim)
-		end := a.text(36, top+19, a.fitName(&a.ui, branch, (a.Width-45)/2), a.fg)
-		label = a.fitLabel(&a.small, label, a.Width-end-22, ellipsisEnd)
-		a.note(a.Width-12-a.width(&a.small, label), top+18, label, a.dim)
+		right := a.Width - 12
+		if menu {
+			right -= 84
+		}
+		end := a.text(36, top+19, a.fitName(&a.ui, branch, (right-33)/2), a.fg)
+		label = a.fitLabel(&a.small, label, right-end-10, ellipsisEnd)
+		a.note(right-a.width(&a.small, label), top+18, label, a.dim)
+	}
+	if menu {
+		b := box{a.Width - 86, 2 + top, 80, 26}
+		if !click {
+			tint := a.fg.opacity(16)
+			if a.sidebarHover() && b.has(a.mx, a.my) {
+				tint = a.active
+			}
+			a.rounded(b, 5, tint)
+		}
+		button(b, "Actions ▾", func() {
+			actions := []revisionAction{{"Fetch…", func() { a.syncMenu("Fetch", a.fetchOptions(s)...) }}}
+			a.moreGitActions(s, actions)
+		})
+		return true
 	}
 	if u.recovery || a.git.conflicts || s.Operation != "" {
 		label := "Resume local work…"
@@ -388,9 +420,7 @@ func (a *app) syncBar(x, y int, click bool) bool {
 	if a.Width < 4*70+8 {
 		button(box{3, top + 28, w, 28}, "Fetch ▾", func() { a.syncMenu("Fetch", a.fetchOptions(s)...) })
 		button(box{3 + w, top + 28, w, 28}, "More…", func() {
-			actions := []revisionAction{{"Pull", func() { a.pullCurrent(s) }}, {"Push…", func() { a.pushCurrent(s) }}}
-			actions = append(actions, a.branchMenu(s)...)
-			a.syncMenu("Git · "+s.Branch, append(actions, a.pushActions(s)...)...)
+			a.moreGitActions(s, nil)
 		})
 		return true
 	}
@@ -407,6 +437,16 @@ func (a *app) syncBar(x, y int, click bool) bool {
 	button(box{3 + 2*w, top + 28, w, 28}, push, func() { a.pushCurrent(s) })
 	button(box{3 + 3*w, top + 28, w, 28}, "More…", func() { a.syncMenu("Git · "+s.Branch, append(a.branchMenu(s), a.pushActions(s)...)...) })
 	return true
+}
+
+func (a *app) moreGitActions(s syncSnapshot, actions []revisionAction) {
+	pull := "Pull"
+	if s.Pull.Remote == "" {
+		pull += "…"
+	}
+	actions = append(actions, revisionAction{pull, func() { a.pullCurrent(s) }}, revisionAction{"Push…", func() { a.pushCurrent(s) }})
+	actions = append(actions, a.branchMenu(s)...)
+	a.syncMenu("Git · "+s.Branch, append(actions, a.pushActions(s)...)...)
 }
 
 func (a *app) syncHistory(s syncSnapshot) {

@@ -352,6 +352,15 @@ func TestSidebarViewSwitching(t *testing.T) {
 				t.Fatalf("view %v not selected or shifted after click", view)
 			}
 		}
+		a.loadProject("")
+		if a.searchRow().h != 0 || a.sidebarView() != filesView {
+			t.Fatal("autofocus displaced the Files tree")
+		}
+		a.typed("needle")
+		if a.searchRow().h == 0 || a.search.text != "needle" || a.sidebarView() != searchView {
+			t.Fatal("typing did not expose project search")
+		}
+		press(a, "Escape", 0)
 		press(a, "P", ctrl)
 		if !a.quick || a.sidebarView() != filesView || a.searchRow().h == 0 {
 			t.Fatal("Quick Open should search files under Files")
@@ -372,6 +381,15 @@ func TestSidebarViewSwitching(t *testing.T) {
 		if a.historyField() == nil || a.gitView != nil {
 			t.Fatal("history did not replace the changes view")
 		}
+		a.syncUI.snap = syncSnapshot{Root: root, Branch: "main"}
+		if !a.historyGitMenu() || a.syncHeight() >= a.sidebarStride()*2 {
+			t.Fatal("local history should reserve one row for Git actions")
+		}
+		a.syncUI.snap.Pull.Remote = "origin"
+		if a.historyGitMenu() || a.syncHeight() < 60 {
+			t.Fatal("upstream target should stay visible")
+		}
+		a.syncUI.snap = syncSnapshot{}
 		click(filesView)
 		if a.searchRow().h != 0 || a.sidebarList().top() != row.h {
 			t.Fatal("file list did not reclaim search row")

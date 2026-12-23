@@ -13,8 +13,8 @@ const wrapStride = 128
 const wrapChunk = 64 << 10
 
 type wrapRules struct {
-	cols, tab int
-	code      bool
+	cols, tab     int
+	code, compact bool
 }
 
 func (r wrapRules) continuation(b []byte) int {
@@ -23,6 +23,11 @@ func (r wrapRules) continuation(b []byte) int {
 	}
 	// Even a file made entirely of tabs has to make forward progress.
 	cap := r.cols / 2
+	// In a narrow split, deeper indentation can leave less than a word
+	// of usable space. Keep the first row and its tab stops unchanged.
+	if r.compact {
+		cap = min(r.tab, r.cols/4)
+	}
 	n := r.tab
 	for _, c := range b {
 		if n >= cap {

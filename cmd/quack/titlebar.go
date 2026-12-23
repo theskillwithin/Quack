@@ -55,7 +55,7 @@ func (a *app) backBox() box {
 func (a *app) searchRow() box {
 	if tabs := a.sidebarTabs(); tabs.w > 0 {
 		h := 0
-		if a.searchMode() || a.focus == "search" || a.historyField() != nil {
+		if a.searchMode() || a.sidebarView() == searchView || a.historyField() != nil {
 			h = max(36, a.fieldLine()+6)
 		}
 		return box{0, tabs.h, a.Width, h}
