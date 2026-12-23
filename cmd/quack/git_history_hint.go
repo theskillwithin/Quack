@@ -138,7 +138,7 @@ func (a *app) drawHintBadge(cells []hoverCell, x, mid int) {
 func (a *app) drawCommitHint(h *commitHint) {
 	h.overRef = -1
 	if a.mx < a.Width && len(h.history.rows[h.index].refs) > 0 {
-		h.overRef = a.historyTarget(h.index, a.mx).ref
+		h.overRef = a.historyHitAt(h.index, a.mx, a.my).ref
 	}
 	// Follow the pointer on the source row, then freeze the card while
 	// crossing the gap, hovering its contents or dragging a selection.

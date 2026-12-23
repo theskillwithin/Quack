@@ -49,6 +49,10 @@ func (a *app) wrapGrid() *wrapLayout {
 		ref = &p.wrap
 		k.revision, k.split, k.alignment, k.open = true, p.split, p.revisionAlignment, p.open
 		edge, right := a.revisionPane(false)
+		if p.split && !p.stacked {
+			// Keep the last word clear of the other pane's line numbers.
+			right -= a.cw
+		}
 		pane(0, p.old, right-edge)
 		if p.split || p.open != nil {
 			edge, right = a.revisionPane(true)

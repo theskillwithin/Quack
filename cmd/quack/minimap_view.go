@@ -6,6 +6,9 @@ import "sort"
 // switches to one column when two would be cramped.
 const splitMinColumns = 48
 
+// Leave a standard 80-column line on each side before showing two thumbnails.
+const splitMapColumns = 80
+
 // Below this many columns, long lines need the overview's space more.
 const mapMinColumns = 60
 
@@ -17,8 +20,7 @@ func (a *app) mapWidth() int {
 	// Reserve the same editing space on both sides, independent of focus.
 	var need int
 	if p := a.revision; p != nil && p.split {
-		// Keep enough columns for a half-width line in each diff pane.
-		need = 2 * (max(280, splitMinColumns*a.cw) + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
+		need = 2 * (max(280, splitMapColumns*a.cw) + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
 	} else {
 		need = 280
 		if a.handlers != &wrappedEditor { // wrapped lines never run off the edge

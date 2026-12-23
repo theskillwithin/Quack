@@ -25,6 +25,19 @@ func (a *app) historyAt(x, y int) int {
 	return -1
 }
 
+func (a *app) toggleCommitDensity() {
+	h := a.history
+	a.stopScroll()
+	a.dismissCommitHint()
+	a.compactCommits = !a.compactCommits
+	s := a.sidebarList()
+	s.bound()
+	if h.selected >= 0 && h.selected < len(h.rows) {
+		a.revealRow(s, h.selected, 0)
+	}
+	a.paint = true
+}
+
 func (a *app) historyKey(e event) {
 	if v := a.inspection(); v != nil {
 		a.inspectorKey(v, e)
@@ -219,6 +232,9 @@ func (a *app) historyExtra() int {
 // A long subject takes the details' line in the other rows, so the list
 // stays compact without cutting titles off. Branch names always show.
 func (a *app) historyDetails(s scrollList, i int) bool {
+	if s.rowHeight(i) < historyRowHeight {
+		return false
+	}
 	if s.stride >= historyFullRow || i == a.history.selected || len(a.history.rows[i].refs) > 0 {
 		return true
 	}
@@ -248,7 +264,7 @@ func (s scrollList) historyPadding() int {
 	if s.stride >= historyFullRow {
 		return (s.stride - historyFullRow) / 2
 	}
-	return (s.stride - historyRowHeight) / 2
+	return max(0, (s.stride-historyRowHeight)/2)
 }
 
 // Only the metadata line contains branch and hash targets.
@@ -502,6 +518,15 @@ func (a *app) drawHistory(s scrollList) {
 		age := historyAge(now - c.when)
 		l := a.historyLayout(i)
 		tint := a.laneColor(c.lane)
+		if height < historyRowHeight {
+			mid := y + height/2
+			x := a.drawAvatar(l.start, mid, height, c.author, c.email, c.id)
+			right := a.clip.w - 6 - a.width(&a.small, age)
+			a.note(right, mid+4, age, a.dim)
+			font := a.historyFont(c)
+			a.label(font, x, mid+5, a.fitLabel(font, c.subject, right-x-10, ellipsisEnd), a.fg)
+			continue
+		}
 		a.fill(l.start, y+height-1, a.clip.w-l.start-6, 1, a.border)
 		font, room := a.historyFont(c), a.historyRoom(i)
 		first, rest := a.historySubject(i)

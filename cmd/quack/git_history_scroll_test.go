@@ -281,3 +281,33 @@ func TestHistoryGraphAtBottom(t *testing.T) {
 		t.Fatal("graph scrollbar disappeared after reserving its own space")
 	}
 }
+
+func TestCompactCommitSelection(t *testing.T) {
+	a := scrollApp()
+	prepareStatusPainter(a)
+	a.Width, a.h = 320, 1000
+	a.ui = a.small
+	h := &gitHistory{rows: make([]historyCommit, 80), columns: 1, selected: 2}
+	a.history = h
+	for i := range h.rows {
+		h.rows[i].subject = strings.Repeat("subject ", 12)
+	}
+	full := a.sidebarList()
+	a.toggleCommitDensity()
+	list := a.sidebarList()
+	if list.pageRows() < 2*full.pageRows() || list.rowHeight(2) != historyFullRow {
+		t.Fatal("compact rows should double the visible history and keep the selection readable")
+	}
+	x := a.historyLayout(2).hash
+	if !a.historyHitAt(2, x, list.historyMetaLine(2)).hash || a.historyHitAt(3, x, list.historyMetaLine(3)).hash {
+		t.Fatal("only the visible hash should be clickable")
+	}
+	a.historyKey(event{key: "Down"})
+	if h.selected != 3 || a.sidebarList().rowHeight(3) != historyFullRow {
+		t.Fatal("compact selection did not follow the keyboard")
+	}
+	a.toggleCommitDensity()
+	if a.sidebarList().stride != full.stride || h.selected != 3 {
+		t.Fatal("restoring details lost the selection")
+	}
+}

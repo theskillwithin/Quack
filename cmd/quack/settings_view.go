@@ -43,8 +43,16 @@ func (a *app) settingsView() {
 	a.text(back.x+42, topBar/2+5, "Back to editor", col)
 	a.drawButtons()
 
-	w := min(810, a.w-48)
-	x := (a.w - w) / 2
+	// Keep the live preview in view while changing project and scroll settings.
+	const gapBetweenPanes = 72
+	wide := a.w >= 1360
+	pageW := min(810, a.w-48)
+	w := pageW
+	if wide {
+		pageW = min(1416, a.w-96)
+		w = (pageW - gapBetweenPanes) / 2
+	}
+	x := (a.w - pageW) / 2
 	previewH := 4*a.lh + 32
 	columns := 2
 	if w < 540 {
@@ -72,20 +80,29 @@ func (a *app) settingsView() {
 		{scrollPastEnd, "Scroll past last line", a.prefs.ScrollPastEnd},
 	}
 	const sectionH = 50
-	rows := (len(editor) + len(tools) + len(scrolling) + 4) / columns
-	// Leave a line for the non-linear speed scale above its explanation.
+	editorH := 382 + previewH + sectionH + (len(editor)+2)/columns*44
 	avatarH := 68
 	if w < 580 {
 		avatarH += 30
 	}
-	s.height = avatarH + 382 + previewH + 3*sectionH + rows*44 + 2*68 + speedScaleHeight + 28
+	toolsH := avatarH + 2*sectionH + (len(tools)+len(scrolling)+2)/columns*44
+	sliderH := 68
+	if wide {
+		sliderH = 84
+	}
+	toolsH += 2*sliderH + speedScaleHeight
 	if a.cadence.discrete {
-		s.height += 68
+		toolsH += sliderH
 	} else if s.focus >= powerSlider && s.focus <= powerUp {
 		s.focus = 0
 	}
 	if a.win != nil && a.win.touchpadSource != "" {
-		s.height += 22
+		toolsH += 22
+	}
+	const toolsTop = 60
+	s.height = editorH + toolsH + 28
+	if wide {
+		s.height = max(editorH, toolsTop+toolsH) + 28
 	}
 	view := a.pageScroll()
 	a.setDragArea(a.strip.drag)
@@ -105,8 +122,8 @@ func (a *app) settingsView() {
 	} else if s.cachesCleared {
 		label = "Caches cleared"
 	}
-	action(clearCaches, x+w-260, label)
-	action(resetDefaults, x+w-124, "Reset defaults")
+	action(clearCaches, x+pageW-260, label)
+	action(resetDefaults, x+pageW-124, "Reset defaults")
 	problem := s.problem
 	if s.cacheProblem != "" {
 		problem = s.cacheProblem
@@ -166,7 +183,9 @@ func (a *app) settingsView() {
 	a.preview(preview)
 	nextY := preview.y + preview.h
 	section := func(label string, items []option) {
-		a.fill(x, nextY+10, w, 1, a.border)
+		if !wide || nextY != view.origin()+toolsTop {
+			a.fill(x, nextY+10, w, 1, a.border)
+		}
 		a.label(&a.strong, x, nextY+38, label, a.fg)
 		nextY += sectionH
 		for i, item := range items {
@@ -176,8 +195,11 @@ func (a *app) settingsView() {
 				a.switchFace(box{b.x, b.y + 10, 36, 20}, item.on, false, a.border, a.muted)
 				end := a.text(b.x+46, b.y+25, item.label, a.dim)
 				hint := "Requires LSP"
-				if item.on && end+12+a.width(&a.small, "Saved on · Requires LSP") < b.x+b.w {
-					hint = "Saved on · Requires LSP"
+				if item.on {
+					hint = "On · Requires LSP"
+					if end+12+a.width(&a.small, hint) >= b.x+b.w {
+						hint = "Requires LSP"
+					}
 				}
 				if end+12+a.width(&a.small, hint) < b.x+b.w {
 					a.note(end+12, b.y+24, hint, a.muted)
@@ -208,18 +230,23 @@ func (a *app) settingsView() {
 	mw := a.prefs.MinimapWidth
 	width := paired(showMinimap, "Minimap", a.prefs.Minimap, "Minimap width")
 	a.stepper(width, mapNarrower, "", strconv.Itoa(mw)+" px", a.prefs.Minimap && mw > minMapWidth, a.prefs.Minimap && mw < maxMapWidth)
+	if wide {
+		a.fill(x+w+gapBetweenPanes/2, view.origin()+86, 1, s.height-114, a.border)
+		x += w + gapBetweenPanes
+		nextY = view.origin() + toolsTop
+	}
 	section("Project tools", tools)
 	minutes := a.prefs.FetchMinutes
 	fetch := paired(autoFetchSetting, "Git auto-fetch", a.prefs.AutoFetch, "Fetch interval")
 	a.stepper(fetch, fetchLess, "", strconv.Itoa(minutes)+" min", a.prefs.AutoFetch && minutes > 1, a.prefs.AutoFetch && minutes < 120)
 	a.text(x, nextY+24, "Git avatars", a.fg)
 	buttonY := nextY + avatarH - 68
-	avatarW := min(170, (w-2*gap)/3)
+	avatarW := min(170, (w-2*modeGap)/3)
 	if buttonY == nextY {
-		avatarW = min(170, (w-110-2*gap)/3)
+		avatarW = min(170, (w-110-2*modeGap)/3)
 	}
 	for i, mode := range avatarModes {
-		b := box{x + w - 3*avatarW - 2*gap + i*(avatarW+gap), buttonY, avatarW, 38}
+		b := box{x + w - 3*avatarW - 2*modeGap + i*(avatarW+modeGap), buttonY, avatarW, 38}
 		id := firstAvatar + setting(i)
 		bg, fg := a.buttonBase(a.control(id, b)), a.fg
 		if mode == a.prefs.GitAvatars {
@@ -234,10 +261,10 @@ func (a *app) settingsView() {
 	section("Scrolling", scrolling)
 	row := box{x, nextY, w, 38}
 	a.scrollSlider(row, speedSlider, "Scroll speed", "At 0, each wheel step moves one line without animation.")
-	row.y += 68 + speedScaleHeight
+	row.y += sliderH + speedScaleHeight
 	a.scrollSlider(row, smoothSlider, "Smooth factor", "Higher values reach the target faster. At 1, scrolling is immediate.")
 	if a.cadence.discrete {
-		row.y += 68
+		row.y += sliderH
 		a.scrollSlider(row, powerSlider, "Adaptive power", "Higher values slow gentle swipes and boost fast ones. 0 = fixed speed.")
 	}
 	if a.win != nil && a.win.touchpadSource != "" {

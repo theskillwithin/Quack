@@ -342,6 +342,25 @@ func (a *app) syncBar(x, y int, click bool) bool {
 	if menu {
 		right -= 84
 	}
+	if a.history != nil && right >= 212 {
+		b := box{right - 69, top + 2, 70, 25}
+		right -= 76
+		if click && b.has(x, y) {
+			a.toggleCommitDensity()
+			return true
+		}
+		if !click {
+			bg, fg := a.top, a.dim
+			if a.compactCommits {
+				bg, fg = a.active, a.filterText()
+			} else if a.sidebarHover() && b.has(a.mx, a.my) {
+				bg, fg = a.hover, a.fg
+			}
+			a.rounded(b, 5, a.border)
+			a.rounded(b.inset(1), 4, bg)
+			a.note(b.x+(b.w-a.width(&a.small, "Compact"))/2, top+19, "Compact", fg)
+		}
+	}
 	branch := s.Branch
 	if branch == "" {
 		branch = "HEAD"
@@ -381,7 +400,7 @@ func (a *app) syncBar(x, y int, click bool) bool {
 			case s.Pull.Remote == "":
 				label = "No upstream"
 				if s.Push.Remote == "" {
-					label = "Local only"
+					label = fit("Local only", "Local")
 				}
 			case u.paused:
 				label = fit("Auto-fetch paused · Retry Fetch", "Auto-fetch paused", "Paused")

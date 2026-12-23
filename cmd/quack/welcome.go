@@ -68,7 +68,11 @@ func (a *app) welcomeLayout() welcomeLayout {
 		split := left + width*42/100
 		gap := min(50, width/16)
 		center = (left + split - gap) / 2
-		height := min(a.h-bar-48, max(260, min(n, visibleRecent)*recentHeight+48))
+		rows := visibleRecent
+		if a.w >= 1200 {
+			rows = clamp((a.h-bar-400)/recentHeight, visibleRecent, 8)
+		}
+		height := min(a.h-bar-48, max(260, min(n, rows)*recentHeight+48))
 		top := middle - height/2
 		l.divider = box{split, top, 1, height}
 		l.list = box{split + gap, top + 48, left + width - split - gap, height - 48}
@@ -254,13 +258,14 @@ func (a *app) drawRecent(l welcomeLayout, hit int) {
 		if active {
 			color = a.blue
 		}
-		cx, cy := row.x+21, row.y+recentHeight/2
+		cx, cy := row.x+24, row.y+recentHeight/2
+		a.rounded(box{cx - 16, cy - 16, 32, 32}, 8, color.opacity(23))
 		a.icon(icon, cx, cy, color)
 		if item.edited {
 			a.rounded(box{cx + 3, cy - 11, 10, 10}, 5, a.bg)
 			a.icon(iconDot, cx+8, cy-6, a.blue)
 		}
-		x, width := row.x+42, row.w-56
+		x, width := row.x+50, row.w-56
 		title := &a.strong
 		a.label(title, x, cy-5, a.fitName(title, item.name, width), a.fg)
 		path := item.root

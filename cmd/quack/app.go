@@ -86,6 +86,7 @@ type app struct {
 	authorHint                 string
 	gitView                    *gitView
 	history                    *gitHistory
+	compactCommits             bool
 	revision                   *revisionPreview
 	checkout                   *checkoutRequest
 	review                     *gitReview

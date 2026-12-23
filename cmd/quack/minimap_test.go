@@ -403,7 +403,7 @@ func TestMinimapRevisionRows(t *testing.T) {
 
 func TestMinimapRevisionScroll(t *testing.T) {
 	a := scrollApp()
-	a.w, a.h, a.win = 1400, 620, &window{}
+	a.w, a.h, a.win = 2100, 620, &window{}
 	a.palette, a.focus = &themes[0], "tree"
 	d := a.doc()
 	p := &revisionPreview{draft: d, snapshot: d.root}
@@ -440,7 +440,7 @@ func TestMinimapRevisionScroll(t *testing.T) {
 			t.Fatalf("drag changed focus, moved a caret or missed the bottom (split=%t, offset=%d, limit=%d)", split, s.offset(), s.limit())
 		}
 	}
-	a.w = a.Width + 2*(splitMinColumns*a.cw+a.gutter()) + minMapWidth
+	a.w = a.Width + 2*(splitMapColumns*a.cw+a.gutter()) + minMapWidth
 	if a.mapWidth() != minMapWidth {
 		t.Fatal("missing narrow split overview")
 	}
