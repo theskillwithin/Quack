@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-func (a *app) drawSearchResult(view *resultList, i, mid int) {
+func (a *app) drawSearchResult(view *resultList, i, mid int, wrap bool) {
 	v := view.results[i]
 	right := a.clip.w - 8
 	baseline := mid + a.fileBaseline
@@ -15,12 +15,14 @@ func (a *app) drawSearchResult(view *resultList, i, mid int) {
 		return
 	}
 	if !view.quickResults && !v.group {
-		left := 36
+		left := a.excerptLeft(v)
 		if v.line > 0 {
 			number := strconv.Itoa(v.line)
-			width := a.width(&a.small, number)
-			left = max(43, width+18)
-			a.note(left-11-width, mid+4, number, a.dim)
+			a.note(left-11-a.width(&a.small, number), mid+4, number, a.dim)
+		}
+		if wrap {
+			a.drawExcerptLines(v, left, mid+5, right-left, 2)
+			return
 		}
 		a.drawExcerpt(v, left, mid+5, right)
 		return
@@ -136,12 +138,43 @@ func (v result) excerptParts() (string, string, string) {
 }
 
 // A fixed-height detail keeps the selected hit in context without moving
-// the rows under the pointer as the selection changes.
-const searchDetailHeight = 66
+// the rows under the pointer as the selection changes. Short windows need
+// the space for results, so the selected row grows instead.
+const (
+	searchDetailHeight = 66
+	searchDetailLine   = 18
+)
+
+// Where a match's text starts, after its line number.
+func (a *app) excerptLeft(v result) int {
+	if v.line == 0 {
+		return 36
+	}
+	return max(43, a.width(&a.small, strconv.Itoa(v.line))+18)
+}
+
+// Without room for the detail, the selected match takes a second line.
+func (a *app) searchExtra(view *resultList) int {
+	if view.quickResults || view.resultSelect < 0 || view.resultSelect >= len(view.results) {
+		return 0
+	}
+	v := view.results[view.resultSelect]
+	if v.group || v.preview == "" {
+		return 0
+	}
+	if _, height := a.searchDetail(); height > 0 {
+		return 0
+	}
+	before, hit, after := v.excerptParts()
+	if a.width(&a.ui, before)+a.width(&a.strong, hit)+a.width(&a.ui, after) <= a.Width-scrollW-8-a.excerptLeft(v) {
+		return 0
+	}
+	return searchDetailLine
+}
 
 func (a *app) searchDetail() (result, int) {
 	view := a.sidebarResults()
-	if view == nil || view.quickResults || a.Width < 240 || a.contentBottom()-a.barHeight() < 460 ||
+	if view == nil || view.quickResults || a.Width < 240 || a.contentBottom()-a.barHeight() < 560 ||
 		view.resultSelect < 0 || view.resultSelect >= len(view.results) {
 		return result{}, 0
 	}
@@ -159,23 +192,39 @@ func (a *app) drawSearchDetail(v result, y, height int) {
 	a.clip = box{0, y, a.Width - 1, height}
 	a.fill(0, y, a.Width-1, height, a.top)
 	a.fill(0, y, a.Width-1, 1, a.border)
-	y += (height - searchDetailHeight) / 2
+	// Fill leftover space with more of the line.
+	extra := (height - searchDetailHeight) / searchDetailLine
+	y += (height - searchDetailHeight - extra*searchDetailLine) / 2
 	room := a.Width - 24
 	location := v.path + ":" + strconv.Itoa(v.line)
 	a.note(12, y+17, a.fitName(&a.small, location, room), a.blue)
+	a.drawExcerptLines(v, 12, y+37, room, 2+extra)
+	a.full()
+}
+
+// Wrap a match over a few lines, with some of what leads up to it.
+func (a *app) drawExcerptLines(v result, left, baseline, room, lines int) {
 	before, hit, after := v.excerptParts()
 	hit = a.fitName(&a.strong, hit, room)
 	// Try to keep the rest of a matched identifier on the same line.
 	suffix, _, _ := strings.Cut(after, " ")
-	left := room - a.width(&a.strong, hit)
-	before = a.excerptPrefix(before, max(left/2, left-a.width(&a.ui, suffix)))
-	x := a.text(12, y+37, before, a.fg)
-	x = a.label(&a.strong, x, y+37, hit, a.searchHit)
-	if x < a.Width-30 {
-		first, rest := a.commitLine(after, a.Width-12-x, &a.ui)
-		a.text(x, y+37, first, a.fg)
-		after = rest
+	space := room - a.width(&a.strong, hit)
+	before = a.excerptPrefix(before, max(space/2, space-a.width(&a.ui, suffix)))
+	x := a.text(left, baseline, before, a.fg)
+	x = a.label(&a.strong, x, baseline, hit, a.searchHit)
+	// Move a word to the next line rather than split it.
+	next, _, _ := strings.Cut(strings.TrimLeft(after, " "), " ")
+	split := strings.HasPrefix(after, " ") && a.width(&a.ui, " "+next) > left+room-x
+	if x < left+room-18 && !split {
+		var first string
+		first, after = a.commitLine(after, left+room-x, &a.ui)
+		a.text(x, baseline, first, a.fg)
 	}
-	a.text(12, y+55, a.fitLabel(&a.ui, strings.TrimLeft(after, " "), room, ellipsisEnd), a.fg)
-	a.full()
+	for ; lines > 2 && after != ""; lines-- {
+		var line string
+		line, after = a.commitLine(after, room, &a.ui)
+		baseline += searchDetailLine
+		a.text(left, baseline, line, a.fg)
+	}
+	a.text(left, baseline+searchDetailLine, a.fitLabel(&a.ui, strings.TrimLeft(after, " "), room, ellipsisEnd), a.fg)
 }

@@ -6,19 +6,25 @@ import "sort"
 // switches to one column when two would be cramped.
 const splitMinColumns = 48
 
+// Below this many columns, long lines need the overview's space more.
+const mapMinColumns = 60
+
 // Keep room for editing when the window or the split gets narrow.
 func (a *app) mapWidth() int {
 	if d := a.doc(); !a.prefs.Minimap || d == nil || d.binary() {
 		return 0
 	}
 	// Reserve the same editing space on both sides, independent of focus.
-	const minText = 280
 	var need int
 	if p := a.revision; p != nil && p.split {
 		// Keep enough columns for a half-width line in each diff pane.
-		need = 2 * (max(minText, splitMinColumns*a.cw) + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
+		need = 2 * (max(280, splitMinColumns*a.cw) + max(a.documentGutter(p.old), a.documentGutter(p.draft)))
 	} else {
-		need = minText + a.gutter()
+		need = 280
+		if a.handlers != &wrappedEditor { // wrapped lines never run off the edge
+			need = max(need, mapMinColumns*a.cw)
+		}
+		need += a.gutter()
 	}
 	// Collapse toward the minimum before squeezing a narrow code pane.
 	available := a.w - a.Width

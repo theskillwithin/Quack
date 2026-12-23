@@ -9,6 +9,11 @@ const (
 	historyView
 )
 
+const (
+	wideSidebar   = 320 // default width in a roomy window
+	sideTabsWidth = 224 // four readable tabs
+)
+
 // Keep the original search field when there is no local Git history or
 // too little room for four labels beside the logo or native controls.
 func (a *app) sidebarTabs() box {
@@ -17,7 +22,7 @@ func (a *app) sidebarTabs() box {
 	}
 	left := a.titleInset()
 	width := a.Width - left - splitGrab
-	if width < 224 {
+	if width < sideTabsWidth {
 		return box{}
 	}
 	return box{left, 0, width, a.barHeight()}
@@ -35,6 +40,29 @@ func (a *app) sidebarView() sidebarView {
 		return changesView
 	}
 	return filesView
+}
+
+// The default sidebar gives code more of a narrow window, but never drops
+// the view tabs.
+func (a *app) defaultSidebar(w int) int {
+	width := clamp(max(w*8/25, a.titleInset()+sideTabsWidth+splitGrab), 280, wideSidebar)
+	return min(width, sidebarLimit(w))
+}
+
+// Always leave room to edit beside the sidebar.
+func sidebarLimit(w int) int { return max(150, w-300) }
+
+// Follow the window until someone drags the divider to another width.
+func (a *app) fitSidebar() {
+	last := wideSidebar // a new session starts here
+	if a.fitWidth > 0 {
+		last = a.defaultSidebar(a.fitWidth)
+	}
+	if a.Width == last && a.fitWidth != a.w && a.drag != "split" {
+		a.Width = a.defaultSidebar(a.w)
+	}
+	a.fitWidth = a.w
+	a.Width = clamp(a.Width, 150, sidebarLimit(a.w))
 }
 
 // Leave a little more space for Changes than Files. Drawing and hit

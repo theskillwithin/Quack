@@ -166,8 +166,8 @@ func TestMinimapInteractions(t *testing.T) {
 			t.Fatal("hidden map reserved space")
 		}
 		a.prefs.Minimap = true
-		a.w = a.codeX() + 280 + minMapWidth
-		if a.mapWidth() != minMapWidth || a.editorColumns().height != 280 {
+		a.w = a.codeX() + mapMinColumns*a.cw + minMapWidth
+		if a.mapWidth() != minMapWidth || a.editorColumns().height != mapMinColumns*a.cw {
 			t.Fatal("minimap reserved extra space for the scrollbar")
 		}
 		a.w--

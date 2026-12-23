@@ -612,7 +612,7 @@ func (a *app) mouse(e event) {
 		if doubleClick {
 			full := a.maxSidebarWidth()
 			if a.Width >= full {
-				a.Width = min(defaultSidebarWidth, full)
+				a.Width = a.defaultSidebar(a.w)
 			} else {
 				a.Width = full
 			}

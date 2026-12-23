@@ -77,6 +77,7 @@ type app struct {
 	dialogPressed, closeFocus  dialogPart
 	findBottom                 bool
 	tabRow                     tabStrip
+	fitWidth                   int // window width the default sidebar last fitted
 	status                     statusBar
 	git                        gitTracker
 	blame                      blameTracker

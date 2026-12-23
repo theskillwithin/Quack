@@ -20,7 +20,7 @@ func TestSidebarDividerDoubleClick(t *testing.T) {
 	}
 	a.Width = 325
 	doubleClick(-splitGrab, 500)
-	doubleClick(splitGrab, defaultSidebarWidth)
+	doubleClick(splitGrab, a.defaultSidebar(a.w))
 
 	// A manual drag to the limit must count as fully expanded too.
 	a.w = 1100
@@ -30,7 +30,7 @@ func TestSidebarDividerDoubleClick(t *testing.T) {
 	if a.Width != 800 {
 		t.Fatal("drag limit", a.Width)
 	}
-	doubleClick(0, defaultSidebarWidth)
+	doubleClick(0, a.defaultSidebar(a.w))
 
 	a.w, a.Width = 540, 180
 	doubleClick(0, 240)
