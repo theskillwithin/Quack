@@ -407,7 +407,7 @@ func TestHoverFontZoom(t *testing.T) {
 			}}
 			a.layoutHover(c, box{})
 			body, italic := a.hoverFace(0), a.hoverFace(lspbridge.Emphasis)
-			want := newFace(a.systemFonts.sans, dpi.px(size))
+			want := a.systemFonts.sans.face(dpi.px(size))
 			line, baseline := a.lineMetrics(&want)
 			advance, _ := want.GlyphAdvance(' ')
 			if body.Metrics() != want.Metrics() || italic.Face != body.Face || italic == body ||
