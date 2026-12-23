@@ -18,7 +18,7 @@ func (a *app) installWorking(old *document) {
 	opening := p == nil
 	if opening {
 		p = &revisionPreview{working: true, split: true, right: true, draft: d, row: d.row, caret: d.root.prefix(d.main().Head).lines,
-			leftPath: g.name, rightPath: g.name, leftTitle: "Staged · " + g.name, rightTitle: "Current draft"}
+			leftPath: g.name, rightPath: g.name, leftTitle: "Staging area · " + g.name}
 		a.revision = p
 		a.stopScroll()
 	}
@@ -37,6 +37,13 @@ func (a *app) installWorking(old *document) {
 	a.paint = true
 }
 
+func (d *document) workingTitle() string {
+	if d.dirty() {
+		return "Unsaved draft"
+	}
+	return "Working tree"
+}
+
 func (a *app) workBar() bool {
 	if a.gitView == nil || a.revision != nil || a.review != nil || a.comparison != nil || !a.prefs.GitGutter {
 		return false
@@ -48,7 +55,7 @@ func (a *app) workBar() bool {
 func (a *app) drawWorkBar() {
 	y := a.barHeight()
 	a.fill(a.Width+1, y, a.w-a.Width-1, revisionBar, a.top)
-	a.note(a.Width+12, y+18, "Staged → Current draft", a.blue)
+	a.note(a.Width+12, y+18, "Staging area → "+a.doc().workingTitle(), a.blue)
 	a.drawDiffViews()
 	a.icon(iconClose, a.w-18, y+revisionBar/2, a.dim)
 }

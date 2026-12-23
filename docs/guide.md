@@ -33,7 +33,7 @@ The welcome pond uses your theme and keeps moving while the window has focus, ev
 
 Choose **Open remote** to enter an [SSH URL](#remote-folders-over-ssh). Press Enter to connect or Esc to cancel. Once a local or remote folder opens, start typing to search the project. Press Esc to return to the editor. Opening a file directly puts the cursor in the file.
 
-**Recent** lists the last 30 projects, including [SSH folders](#remote-folders-over-ssh), plus older projects with saved drafts. It shows up to five at a time. Scroll and click a project, or use the arrow keys and Enter to reopen it.
+**Recent** lists the last 30 projects, including [SSH folders](#remote-folders-over-ssh), plus older projects with saved drafts. It shows up to five projects at once, or up to eight on larger desktops. Scroll and click a project, or use the arrow keys and Enter to reopen it.
 
 A dot on a project icon marks unsaved edits or unresolved conflicts. **Reopen edited** opens each marked project in its own window, bringing existing windows to the front. Quack checks drafts locally and only connects to an SSH host when you open that project.
 
@@ -467,6 +467,8 @@ Click the **branch name** to browse [Git history](#browse-git-history). Click th
 
 **F8** and **Shift+F8** visit the next and previous changed files with the filter on or off. In Git Changes they visit both sections, including deleted files. In the normal tree they skip missing files. Use **F7** and **Shift+F7** to step through changes within a file.
 
+When reviewing unstaged edits, **Staging area** shows the Git index and **Working tree** shows the file on disk. **Unsaved draft** means the comparison includes edits that have not been saved.
+
 The tree and status bar reflect files on disk. The dot on an editor tab marks unsaved edits. Quack checks Git in the background on open, after saving or renaming, when the window regains focus and periodically while editing. Press **Ctrl+R** to refresh immediately.
 
 Click **Tabs** or **Spaces** to select what Tab inserts and choose a width of 1–8 cells. The choice applies immediately to that file and stays with it across sessions. Changing the setting leaves existing text untouched. **Auto-detect** clears the override and checks the first 32 KiB of the current buffer, including any restored edits. Hard tabs default to four cells because their display width isn't stored in the file.
@@ -474,6 +476,8 @@ Click **Tabs** or **Spaces** to select what Tab inserts and choose a width of 1�
 ## Browse Git history
 
 Click the branch name in the status bar to replace the file tree with a graph of local branches and remote branches already known to Git. The graph and search results show recent commits across branches first, keeping each parent below its children. The header counts each commit in the graph once, including rows that load as you scroll. The ring marks the current commit. Ages use short units such as **2h**, **2d** and **3w**. A selected commit always shows its author and ID. On shorter windows a long subject can take their place in the other rows.
+
+In the repository history, use **Compact** to scan one subject per row. The selected commit expands to show its details. Select **Compact** again to return to the full list without losing the selection.
 
 Hover over a commit, then move over its subject, author or hash in the tooltip to reveal a copy button. Each field has one button, centered beside the visible lines. It copies the full subject, the author's email address or the full commit ID. Drag across any text to copy it on release, or double-click a word to copy it immediately and briefly highlight it. A checkmark confirms the copy. Long tooltips scroll as you drag past the top or bottom. Press **Esc** to dismiss the tooltip.
 
@@ -519,7 +523,7 @@ For two branch labels, **Changes since split** compares the common ancestor with
 
 ### Check out a branch or commit
 
-Click **Checkout branch…** in History or Git Changes (**Checkout…** in a narrow sidebar), or press **Ctrl+Shift+P** and choose **Git: Checkout Branch…**. Type part of a branch name, then click a result or press **Enter** to switch. **Esc** cancels. The picker lists local and known remote branches even when their commits are outside the loaded graph. Use **Fetch** to update remote branches.
+Click the branch name at the top of History or Git Changes, or press **Ctrl+Shift+P** and choose **Git: Checkout Branch…**. Type part of a branch name, then click a result or press **Enter** to switch. **Esc** cancels. The picker lists local and known remote branches even when their commits are outside the loaded graph. Use **Fetch** to update remote branches.
 
 **Track remote** next to `origin/dev` means Quack will create a local tracking branch named `dev`. If both names point to the same commit, Quack shows just `dev`. If they differ, the picker marks `origin/dev` as **Detached HEAD**. Choosing it checks out its exact commit and leaves `dev` unchanged.
 
@@ -541,7 +545,7 @@ To compare two historical versions, right-click one revision and choose **Select
 
 Quack remembers your choice across Git comparisons and restarts. Picking the view the window would use anyway makes it automatic again. The normal editor keeps its usual change markers. In file history's **Gutter** view, click a marker to see the corresponding lines from your draft.
 
-The minimap on the right marks changes across the file. In **Gutter** it includes expanded changes. In **Split** it shows both versions in aligned columns. Click or drag the minimap to scroll without moving the caret or losing focus in the history list.
+The minimap on the right marks changes across the file. In **Gutter** it includes expanded changes. In **Split** it shows both versions in aligned columns when each pane has room for 80 characters. Otherwise, colored markers appear beside the scrollbar. Click or drag the minimap to scroll without moving the caret or losing focus in the history list.
 
 - **Restore This Change** replaces one block in the draft. Click it in the expanded change or right-click a gutter marker. Undo works immediately. Save when ready.
 - **Restore File to This Revision** is in the commit's right-click menu. Confirm **Restore and Save** to replace the entire file at its current path and save immediately. **Undo** brings back your previous draft. Save again to put that draft on disk.

@@ -209,10 +209,14 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 		s.height -= s.inset
 		// Keep a full line of author and hash on every commit when we
 		// can still show at least 14 of them. Otherwise expand on focus.
-		if s.height >= 14*historyFullRow {
+		if a.compactCommits && h.file == "" {
+			s.stride = 28
+			if h.selected >= 0 && h.selected < len(h.rows) {
+				s.tall, s.extra = h.selected, historyRowHeight+a.historyExtra()-s.stride
+			}
+		} else if s.height >= 14*historyFullRow {
 			s.stride = max(s.stride, historyFullRow)
-		}
-		if s.stride < historyFullRow {
+		} else if s.stride < historyFullRow {
 			s.tall, s.extra = h.selected, a.historyExtra()
 		}
 		if a.historyLanes(s) {

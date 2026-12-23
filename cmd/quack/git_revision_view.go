@@ -88,6 +88,10 @@ func (a *app) revisionChange(p *revisionPreview) int {
 }
 
 func (a *app) drawRevisionBar(p *revisionPreview) {
+	if p.working {
+		// Saving can change the label without changing the diff.
+		p.rightTitle = p.draft.workingTitle()
+	}
 	y := a.barHeight()
 	mid := y + revisionBar/2
 	a.fill(a.Width+1, y, a.w-a.Width-1, revisionBar, a.top)

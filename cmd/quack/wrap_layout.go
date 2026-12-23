@@ -53,6 +53,12 @@ func (a *app) wrapGrid() *wrapLayout {
 		if p.split || p.open != nil {
 			edge, right = a.revisionPane(true)
 			pane(1, p.draft, right-edge)
+			if p.split && !p.stacked {
+				// Leave a cell by the divider and break unchanged text at
+				// the same column even when line-number gutters differ.
+				cols := max(1, min(k.rules[0].cols, k.rules[1].cols)-1)
+				k.rules[0].cols, k.rules[1].cols = cols, cols
+			}
 		}
 	} else {
 		pane(0, d, a.editorRight()-a.Width)
