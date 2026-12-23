@@ -343,8 +343,8 @@ func (a *app) syncBar(x, y int, click bool) bool {
 		right -= 84
 	}
 	if a.history != nil && right >= 212 {
-		b := box{right - 69, top + 2, 70, 25}
-		right -= 76
+		b := box{right - 63, top + 2, 64, 25}
+		right -= 70
 		if click && b.has(x, y) {
 			a.toggleCommitDensity()
 			return true

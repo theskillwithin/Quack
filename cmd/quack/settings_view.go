@@ -81,11 +81,12 @@ func (a *app) settingsView() {
 	}
 	const sectionH = 50
 	editorH := 382 + previewH + sectionH + (len(editor)+2)/columns*44
+	const avatarGap = 10
 	avatarH := 68
 	if w < 580 {
 		avatarH += 30
 	}
-	toolsH := avatarH + 2*sectionH + (len(tools)+len(scrolling)+2)/columns*44
+	toolsH := avatarGap + avatarH + 2*sectionH + (len(tools)+len(scrolling)+2)/columns*44
 	sliderH := 68
 	if wide {
 		sliderH = 84
@@ -196,7 +197,7 @@ func (a *app) settingsView() {
 				end := a.text(b.x+46, b.y+25, item.label, a.dim)
 				hint := "Requires LSP"
 				if item.on {
-					hint = "On · Requires LSP"
+					hint = "Saved on · LSP off"
 					if end+12+a.width(&a.small, hint) >= b.x+b.w {
 						hint = "Requires LSP"
 					}
@@ -220,7 +221,7 @@ func (a *app) settingsView() {
 		}
 		ink := a.fg
 		if !enabled {
-			ink = a.dim
+			ink = a.muted
 		}
 		a.text(labelX, right.y+24, detail, ink)
 		nextY += 88 / columns
@@ -239,6 +240,7 @@ func (a *app) settingsView() {
 	minutes := a.prefs.FetchMinutes
 	fetch := paired(autoFetchSetting, "Git auto-fetch", a.prefs.AutoFetch, "Fetch interval")
 	a.stepper(fetch, fetchLess, "", strconv.Itoa(minutes)+" min", a.prefs.AutoFetch && minutes > 1, a.prefs.AutoFetch && minutes < 120)
+	nextY += avatarGap
 	a.text(x, nextY+24, "Git avatars", a.fg)
 	buttonY := nextY + avatarH - 68
 	avatarW := min(170, (w-2*modeGap)/3)
@@ -371,12 +373,13 @@ func (a *app) themeTile(i int, b box) {
 
 func (a *app) stepper(b box, id setting, label, value string, lower, higher bool) {
 	a.text(b.x, b.y-13, label, a.fg)
-	edge := a.border
+	edge, bg := a.border, a.pane
 	if lower || higher {
 		edge = edge.mix(a.fg, 35)
+		bg = a.bg
 	}
 	a.rounded(b, 7, edge)
-	a.rounded(b.inset(1), 6, a.bg)
+	a.rounded(b.inset(1), 6, bg)
 	for _, x := range []int{b.x + 36, b.x + b.w - 36} {
 		a.fill(x, b.y+5, 1, b.h-10, edge)
 	}
@@ -398,7 +401,7 @@ func (a *app) stepper(b box, id setting, label, value string, lower, higher bool
 	}
 	color := a.fg
 	if !lower && !higher {
-		color = a.dim
+		color = a.muted
 	}
 	a.text(b.x+(b.w-a.width(&a.ui, value))/2, b.y+24, value, color)
 }

@@ -74,6 +74,9 @@ func TestStackedResize(t *testing.T) {
 		p.row = position(p.rightRows.view(line)) + .5
 		a.w = 1500
 		a.bindEditor()
+		if k := a.wrapGrid(); k.rules[0].cols != k.rules[1].cols {
+			t.Fatal("unchanged text would wrap differently", k.rules)
+		}
 		if p.stacked || a.handlers != &wrappedEditor || p.rightRows.source(int(p.row)) != line {
 			t.Fatal("wide window", p.stacked, p.row, line)
 		}

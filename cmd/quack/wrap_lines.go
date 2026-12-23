@@ -42,9 +42,9 @@ func (r wrapRules) continuation(b []byte) int {
 
 func asciiOpportunity(c byte, code bool) bool {
 	switch c {
-	case ' ', '\t':
+	case ' ', '\t', '/':
 		return true
-	case ',', '(', '.', '[', '{', ';', '/':
+	case ',', '(', '.', '[', '{', ';':
 		return code
 	}
 	return false
