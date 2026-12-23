@@ -188,7 +188,7 @@ func (a *app) settingsView() {
 	a.stepper(fetch, fetchLess, "", strconv.Itoa(minutes)+" min", a.prefs.AutoFetch && minutes > 1, a.prefs.AutoFetch && minutes < 120)
 	section("Scrolling", scrolling)
 	row := box{x, nextY, w, 38}
-	a.scrollSlider(row, speedSlider, "Scroll speed", "")
+	a.scrollSlider(row, speedSlider, "Scroll speed", "At 0, each wheel step moves one line without animation.")
 	row.y += 68
 	a.scrollSlider(row, smoothSlider, "Smooth factor", "Higher values reach the target faster. At 1, scrolling is immediate.")
 	if a.cadence.discrete {
@@ -216,25 +216,33 @@ func (a *app) scrollSlider(b box, id setting, label, hint string) {
 	}
 	c := a.blue
 	a.text(b.x, b.y+24, label, a.fg)
-	a.note(b.x, b.y+44, a.fitLabel(&a.small, hint, b.w, ellipsisEnd), a.dim)
 	steps := box{b.x + b.w - 136, b.y, 136, b.h}
 	track := box{b.x + 152, b.y, steps.x - b.x - 180, b.h}
 	s.factorTrack = track
 	active := a.control(id, box{track.x - 10, b.y, track.w + 20, b.h})
+	// In narrow windows the hint can run underneath the stepper.
+	hintY := steps.y + steps.h + 13
+	hintWidth := b.w
 	v := (value - control.low) / (control.high - control.low)
 	if id == speedSlider {
 		v = value / 2
 		if value > 1 {
 			v = (1 + (value-1)/(maxScrollSpeed-1)) / 2
 		}
+		// The two halves of the track use different scales.
+		const normal = "1× (default)"
+		highest := strconv.Itoa(maxScrollSpeed) + "×"
+		middle := track.x + (track.w-a.width(&a.small, normal))/2
+		right := track.x + track.w - a.width(&a.small, highest)
+		hintWidth = middle - b.x - 16
+		if a.width(&a.small, hint) > hintWidth {
+			hint = "0 turns off animation."
+		}
+		if end := a.note(middle, hintY, normal, a.dim); end+16 <= right {
+			a.note(right, hintY, highest, a.dim)
+		}
 	}
-	if id == speedSlider {
-		// Name the points on the track, since its two halves differ in scale.
-		fastest := strconv.Itoa(maxScrollSpeed) + " · Fastest"
-		a.note(track.x, b.y+44, "0 · Instant", a.dim)
-		a.note(track.x+(track.w-a.width(&a.small, "1 · Normal"))/2, b.y+44, "1 · Normal", a.dim)
-		a.note(track.x+track.w-a.width(&a.small, fastest), b.y+44, fastest, a.dim)
-	}
+	a.note(b.x, hintY, a.fitLabel(&a.small, hint, hintWidth, ellipsisEnd), a.dim)
 	x := track.x + int(math.Round(v*float64(track.w)))
 	y := b.y + b.h/2
 	a.well(box{track.x, y - 3, track.w, 6}, 3, a.thumb, false)

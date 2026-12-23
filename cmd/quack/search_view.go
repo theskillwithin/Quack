@@ -94,18 +94,24 @@ func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) 
 	p.label(&p.files, x, baseline, name[start:], last)
 }
 
-// Lead with a word or two for orientation, then spend the rest of the row
-// on what follows the hit.
 func (p *painter) drawExcerpt(v result, x, baseline, right int) {
 	before, hit, after := v.excerptParts()
 	hit = p.fitName(&p.strong, hit, right-x)
 	room := right - x - p.width(&p.strong, hit)
-	left := max(room*2/5, room-p.width(&p.ui, after))
-	// Show a short line from its start rather than drop a few letters.
-	if w := p.width(&p.ui, before); w <= room*3/5 {
-		left = max(left, w)
+	// Keep one end intact when the other still gets a third of the space.
+	// If both ends are long, keep the words leading into the match and
+	// leave room for the rest of its identifier, e.g. welcome_remote.go.
+	head, tail := p.width(&p.ui, before), p.width(&p.ui, after)
+	left := room * 2 / 3
+	if tail > left {
+		suffix, _, _ := strings.Cut(after, " ")
+		left = clamp(room-p.width(&p.ui, suffix+"…"), room*2/5, left)
+	} else if v.clipped || head > left {
+		left = room - tail
 	}
-	before = p.excerptPrefix(before, left)
+	if v.clipped || head > left {
+		before = p.excerptPrefix(before, left)
+	}
 	x = p.label(&p.ui, x, baseline, before, p.dim)
 	x = p.label(&p.strong, x, baseline, hit, p.searchHit)
 	p.label(&p.ui, x, baseline, p.fitLabel(&p.ui, after, right-x, ellipsisEnd), p.dim)
