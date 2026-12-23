@@ -358,6 +358,7 @@ func (a *app) mouse(e event) {
 	}
 	topBar := a.barHeight()
 	searchRow := a.searchRow()
+	sideTabs := a.sidebarTabs()
 	treeTop := searchRow.y + searchRow.h
 	if e.kind == evDown && e.button == 1 && e.x < a.Width && e.y >= a.contentBottom()-a.searchOptionHeight() && e.y < a.contentBottom() && !a.popupOpen() && !a.confirming() {
 		if e.y < a.contentBottom()-searchControlsHeight {
@@ -372,7 +373,7 @@ func (a *app) mouse(e event) {
 		a.focus = "search"
 		return
 	}
-	if e.kind == evDown && (!searchRow.has(e.x, e.y) || e.x >= a.Width-splitGrab) {
+	if e.kind == evDown && !sideTabs.has(e.x, e.y) && (!searchRow.has(e.x, e.y) || e.x >= a.Width-splitGrab) {
 		// Dismissing a popup can restore the previously focused search field.
 		defer a.blurSearch()
 	}
@@ -479,7 +480,7 @@ func (a *app) mouse(e event) {
 			}
 			return
 		}
-		if a.settings == nil && x < a.Width-splitGrab && y < searchRow.y {
+		if a.settings == nil && x < a.Width-splitGrab && y < searchRow.y && !sideTabs.has(x, y) {
 			return
 		}
 		// Quick Open hides its results on the first click. Don't send
@@ -530,7 +531,7 @@ func (a *app) mouse(e event) {
 			icon = cursorWE
 		case a.strip.drag.has(x, y):
 			icon = cursorArrow
-		case a.clearBox().has(x, y):
+		case sideTabs.has(x, y), a.clearBox().has(x, y):
 			icon = cursorHand
 		case searchRow.has(x, y):
 			icon = cursorText
@@ -621,6 +622,17 @@ func (a *app) mouse(e event) {
 		return
 	}
 	if x < a.Width {
+		if sideTabs.has(x, y) {
+			if e.button == 1 && a.naming == nil {
+				for view := filesView; view <= historyView; view++ {
+					if sidebarTab(sideTabs, view).has(x, y) {
+						a.switchSidebar(view)
+						break
+					}
+				}
+			}
+			return
+		}
 		if e.button == 1 && a.syncBar(x, y, true) {
 			return
 		}

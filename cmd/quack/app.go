@@ -55,6 +55,7 @@ type app struct {
 	search, field, replacement input
 	focus, dialog              string
 	quick                      bool
+	searchOnOpen               bool // folder autofocus keeps the file tree active until the first query
 	quickClick                 string
 	previousResults            resultList
 	searchBar                  searchScrollbar
@@ -622,6 +623,7 @@ func (a *app) stopSearch() {
 	a.paint = true
 }
 func (a *app) clearSearch() {
+	a.searchOnOpen = false
 	a.stopSearch()
 	a.previousResults = resultList{}
 	a.search = input{}
@@ -631,6 +633,7 @@ func (a *app) clearSearch() {
 	a.focus = "code"
 }
 func (a *app) scheduleSearch() {
+	a.searchOnOpen = false
 	if !a.wantsResults() {
 		a.previousResults = resultList{}
 		a.stopSearch()

@@ -102,6 +102,18 @@ func (a *app) fileIcon(x, y int, name string) {
 }
 func (a *app) drawSearch() {
 	row := a.searchRow()
+	if tabs := a.sidebarTabs(); tabs.w > 0 {
+		a.drawSidebarTabs(tabs)
+		if row.h == 0 {
+			return
+		}
+		edge := a.border
+		if a.focus == "search" || a.focus == "historyQuery" {
+			edge = edge.mix(a.blue, 130)
+		}
+		a.rounded(row.inset(3), 6, edge)
+		a.rounded(row.inset(4), 5, a.pane)
+	}
 	if f := a.historyField(); f != nil {
 		a.drawHistorySearch(row, f)
 		return
@@ -116,7 +128,16 @@ func (a *app) drawSearch() {
 		}
 	}
 	showIcon := a.showSearchIcon()
-	if showIcon {
+	if a.quick && a.search.text != "" && a.sidebarTabs().w > 0 {
+		scope := "Quick Open"
+		if a.quickCompare {
+			scope = "Compare"
+		} else if strings.HasPrefix(a.search.text, "@") {
+			scope = "Symbols"
+		}
+		a.note(12, mid+4, scope, a.blue)
+		a.fill(field.x-6, mid-9, 1, 18, a.border)
+	} else if showIcon {
 		a.icon(icon, row.x+18, mid, tint)
 	}
 	if a.search.text == "" && a.width(&a.files, ph)+3 > field.w {
@@ -140,7 +161,7 @@ func (a *app) drawSearch() {
 		}
 	}
 	a.fill(0, row.y+row.h-1, a.Width, 1, a.border)
-	if a.focus == "search" {
+	if a.focus == "search" && a.sidebarTabs().w == 0 {
 		a.fill(row.x, row.y+row.h-2, row.w, 2, a.blue)
 	}
 }
