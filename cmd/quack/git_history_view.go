@@ -117,7 +117,7 @@ func (a *app) historyTextColumns(i int) int {
 func (a *app) historyLayout(i int) historyLayout {
 	h := a.history
 	c := &h.rows[i]
-	l := historyLayout{hash: historyGraphX + a.historyTextColumns(i)*historyStride}
+	l := historyLayout{hash: historyGraphX + a.historyTextColumns(i)*historyStride + 5}
 	x := l.hash + 68
 	end := a.Width - scrollW - 3
 	n := len(c.refs)
@@ -398,6 +398,7 @@ func (a *app) drawHistory(s scrollList) {
 		age := historyAge(now - c.when)
 		l := a.historyLayout(i)
 		tint := a.laneColor(c.lane)
+		a.fill(l.hash, y+s.stride-1, a.clip.w-l.hash-6, 1, a.border)
 		a.historySubject(l.hash, mid, c.subject)
 		mid += historyMetaOffset
 		a.note(l.hash, mid+4, c.id[:7], tint)

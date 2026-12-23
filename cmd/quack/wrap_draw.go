@@ -88,9 +88,11 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 				a.fill(pane.x, y, pane.w, a.lh, a.lineBG)
 			}
 		}
+		var replacement cursor
 		if p != nil {
 			if h := p.hunkAt(s.base); h != nil {
 				num = a.drawRevisionMark(p, h, side == 1, y, pane, x0)
+				replacement = p.replacement(h, side == 1)
 				if p.picked != nil && p.picked.side(side == 1)[line] {
 					a.fill(pane.x, y, pane.w, a.lh, a.selection)
 				}
@@ -131,6 +133,9 @@ func (a *app) wrappedDrawCodePane(list scrollList, d *document, edge, right int)
 		cs := d.visibleCursors(s.from, s.to)
 		width := s.cells(s.to)
 		a.clip = box{x0 - 2, pane.y, right - x0 + 2, pane.h}
+		if !replacement.empty() {
+			a.drawReplacement(s.selection(replacement).shifted(-s.indent), rtl, x, y, num)
+		}
 		for _, c := range cs {
 			if c.empty() || c.hi() <= s.from || c.lo() > s.to {
 				continue

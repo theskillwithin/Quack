@@ -1,12 +1,24 @@
 package main
 
-import "strconv"
+import (
+	"strconv"
+	"unicode/utf8"
+)
 
 const revisionBar = 28
 
 func (a *app) revisionDivider() int { return (a.Width + a.editorRight()) / 2 }
 func (a *app) revisionToggle() box  { return box{a.w - 136, a.barHeight() + 2, 102, revisionBar - 4} }
 func (a *app) revisionClose() box   { return box{a.w - 32, a.barHeight(), 30, revisionBar} }
+
+// Keep navigation beside the change count without taking space from
+// the view toggle or close button in narrow windows.
+func (a *app) revisionSteps(p *revisionPreview) box {
+	if !p.split || len(p.hunks) == 0 || p.busy() || p.draft.root != p.snapshot || a.revisionDivider()-a.Width < 240 {
+		return box{}
+	}
+	return box{a.revisionDivider() - 56, a.barHeight() + 2, 52, revisionBar - 4}
+}
 
 func (a *app) drawRevisionBar(p *revisionPreview) {
 	y := a.barHeight()
@@ -23,8 +35,16 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 		}
 		end = min(end, a.revisionDivider()-6)
 	}
-	title := a.fitName(&a.small, p.leftTitle, max(0, end-a.Width-18))
-	x := a.note(a.Width+12, mid+4, title, a.blue) + 14
+	if steps := a.revisionSteps(p); steps.w > 0 {
+		end = steps.x - 4
+		for i, symbol := range []symbol{iconUp, iconDown} {
+			btn := box{steps.x + i*steps.w/2, steps.y, steps.w / 2, steps.h}
+			if btn.has(a.mx, a.my) {
+				a.rounded(btn, 5, a.hover)
+			}
+			a.icon(symbol, btn.x+btn.w/2, mid, a.blue)
+		}
+	}
 	message := strconv.Itoa(len(p.hunks)) + " changes"
 	switch {
 	case p.busy():
@@ -36,6 +56,12 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 	case len(p.hunks) == 1:
 		message = "1 change"
 	}
+	space := max(0, end-a.Width-18)
+	if w := a.width(&a.small, message) + 14; space-w >= 100 {
+		space -= w
+	}
+	title := a.fitName(&a.small, p.leftTitle, space)
+	x := a.note(a.Width+12, mid+4, title, a.blue) + 14
 	if x+a.width(&a.small, message) <= end {
 		a.note(x, mid+4, message, a.dim)
 	}
@@ -48,6 +74,47 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 		a.rounded(c.inset(2), 5, a.hover)
 	}
 	a.icon(iconClose, c.x+c.w/2, mid, a.dim)
+}
+
+// In a one-line replacement, emphasize the text between the unchanged
+// prefix and suffix. Avoid guessing line pairs or scanning giant lines.
+func (p *revisionPreview) replacement(h *gitHunk, right bool) cursor {
+	if !p.split || h.added != 1 || h.removed != 1 || p.snapshot != p.draft.root {
+		return cursor{}
+	}
+	old, next := p.old.root, p.draft.root
+	a, b := old.start(h.old), next.start(h.line)
+	endA, endB := old.end(h.old), next.end(h.line)
+	if max(endA-a, endB-b) > syntaxLineLimit {
+		return cursor{}
+	}
+	left, rightText := old.read(a, endA), next.read(b, endB)
+	start := 0
+	for start < min(len(left), len(rightText)) && left[start] == rightText[start] {
+		start++
+	}
+	for start > 0 && start < len(left) && !utf8.RuneStart(left[start]) {
+		start--
+	}
+	i, j := len(left), len(rightText)
+	for i > start && j > start && left[i-1] == rightText[j-1] {
+		i--
+		j--
+	}
+	for i < len(left) && !utf8.RuneStart(left[i]) {
+		i++
+		j++
+	}
+	if right {
+		return cursor{b + start, b + j}
+	}
+	return cursor{a + start, a + i}
+}
+
+func (a *app) drawReplacement(span selectionSpan, rtl hebrewRuns, x, y int, tint ink) {
+	rtl.spans(span, func(part selectionSpan) {
+		a.fill(x+part.left*a.cw, y+2, (part.right-part.left)*a.cw, a.lh-4, tint.opacity(56))
+	})
 }
 
 func (a *app) drawRevisionMark(p *revisionPreview, h *gitHunk, right bool, y int, pane box, x0 int) ink {
@@ -145,7 +212,7 @@ func (a *app) revisionHover(x, y int) bool {
 	if p == nil || p.old == nil {
 		return false
 	}
-	if a.revisionToggle().has(x, y) || a.revisionClose().has(x, y) {
+	if a.revisionToggle().has(x, y) || a.revisionClose().has(x, y) || a.revisionSteps(p).has(x, y) {
 		return true
 	}
 	h, _ := a.revisionHit(x, y)

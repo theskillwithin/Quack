@@ -191,7 +191,12 @@ func snapshotComparison(f stagedFile, d gitDelta, name, left, right string) (*re
 	p := &revisionPreview{draft: next, snapshot: next.root, split: true, leftTitle: left + " · " + from, rightTitle: right + " · " + name, leftPath: from, rightPath: name}
 	p.install(revisionResult{old: old, hunks: d.hunks})
 	if len(d.hunks) > 0 {
-		p.row = position(max(0, p.changeRow(&p.hunks[0])-3))
+		// Start navigation at the change already shown in the viewport.
+		h := &p.hunks[0]
+		p.row = position(max(0, p.changeRow(h)-3))
+		p.right = h.removed == 0
+		old.set(point(old.root.start(h.old)))
+		next.set(point(next.root.start(h.line)))
 	}
 	return p, nil
 }

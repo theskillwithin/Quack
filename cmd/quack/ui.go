@@ -527,7 +527,6 @@ func (a *app) replayFrame() {
 }
 
 func (a *app) render() {
-	a.bindEditor()
 	a.hasCaret, a.splitFrame = false, false
 	a.inputArea = box{}
 	a.win.layoutTitleBar(a.barHeight())
@@ -536,6 +535,7 @@ func (a *app) render() {
 		a.fonts()
 	}
 	a.Width = clamp(a.Width, 150, max(150, a.w-300))
+	a.bindEditor()
 	a.full()
 	if a.welcome == nil || a.win.pondProgram == 0 {
 		a.fill(0, 0, a.w, a.h, a.bg)

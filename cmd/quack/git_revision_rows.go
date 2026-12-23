@@ -181,6 +181,9 @@ func (a *app) stepRevision(reverse bool) {
 	h := &p.hunks[(at+len(p.hunks))%len(p.hunks)]
 	if !p.split {
 		p.open = h
+	} else if p.draft.readOnly && (h.removed == 0 || h.added == 0) {
+		p.right = h.removed == 0
+		d = a.doc()
 	}
 	target := h.old
 	if p.right {
@@ -188,7 +191,14 @@ func (a *app) stepRevision(reverse bool) {
 	}
 	d.set(point(d.root.start(target)))
 	a.focus = "code"
-	a.revealRow(a.editorList(), a.visualRow(p.changeRow(h)), 2)
+	s := a.editorList()
+	row := a.visualRow(p.changeRow(h))
+	if p.split && a.handlers == &wrappedEditor {
+		// The first source line may fill the rest of the viewport.
+		a.scrollTo(s, float64((row-2)*s.stride))
+	} else {
+		a.revealRow(s, row, 2)
+	}
 	a.paint = true
 }
 
