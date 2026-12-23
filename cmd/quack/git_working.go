@@ -49,7 +49,7 @@ func (a *app) drawWorkBar() {
 	y := a.barHeight()
 	a.fill(a.Width+1, y, a.w-a.Width-1, revisionBar, a.top)
 	a.note(a.Width+12, y+18, "Staged → Current draft", a.blue)
-	a.note(a.revisionToggle().x+8, y+18, "Side by side", a.blue)
+	a.drawDiffViews()
 	a.icon(iconClose, a.w-18, y+revisionBar/2, a.dim)
 }
 

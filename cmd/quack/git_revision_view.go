@@ -20,7 +20,6 @@ func (p *revisionPreview) markInset() int {
 }
 
 func (a *app) revisionDivider() int { return (a.Width + a.editorRight()) / 2 }
-func (a *app) revisionToggle() box  { return box{a.w - 136, a.barHeight() + 2, 102, revisionBar - 4} }
 func (a *app) revisionClose() box   { return box{a.w - 32, a.barHeight(), 30, revisionBar} }
 
 // Keep navigation beside the change count without taking space from
@@ -31,7 +30,7 @@ func (a *app) revisionSteps(p *revisionPreview) box {
 	}
 	right := a.revisionDivider()
 	if p.stacked {
-		right = a.revisionToggle().x - 4
+		right = a.diffViewBar().x - 4
 	}
 	if right-a.Width < 240 {
 		return box{}
@@ -93,12 +92,7 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 	mid := y + revisionBar/2
 	a.fill(a.Width+1, y, a.w-a.Width-1, revisionBar, a.top)
 	a.fill(a.Width+1, y+revisionBar-1, a.w-a.Width-1, 1, a.border)
-	b := a.revisionToggle()
-	label := "Side by side"
-	end := b.x - 8
-	if p.split {
-		label = "Gutter view"
-	}
+	end := a.diffViewBar().x - 8
 	if p.split && !p.stacked {
 		if space := end - a.revisionDivider() - 12; space > 50 {
 			a.label(&a.caption, a.revisionDivider()+10, mid+4, a.fitName(&a.caption, p.rightTitle, space), a.fg)
@@ -139,10 +133,7 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 	if x+a.width(&a.small, message) <= end {
 		a.note(x, mid+4, message, a.dim)
 	}
-	if b.has(a.mx, a.my) {
-		a.rounded(b, 5, a.hover)
-	}
-	a.note(b.x+(b.w-a.width(&a.small, label))/2, mid+4, label, a.blue)
+	a.drawDiffViews()
 	c := a.revisionClose()
 	if c.has(a.mx, a.my) {
 		a.rounded(c.inset(2), 5, a.hover)
@@ -307,7 +298,7 @@ func (a *app) revisionHover(x, y int) bool {
 	if p == nil || p.old == nil {
 		return false
 	}
-	if a.revisionToggle().has(x, y) || a.revisionClose().has(x, y) || a.revisionSteps(p).has(x, y) {
+	if a.diffViewBar().has(x, y) || a.revisionClose().has(x, y) || a.revisionSteps(p).has(x, y) {
 		return true
 	}
 	h, _ := a.revisionHit(x, y)
@@ -343,8 +334,8 @@ func (a *app) revisionPress(e event) bool {
 			if a.revisionClose().has(e.x, e.y) {
 				a.exitHistory()
 			}
-			if a.revisionToggle().has(e.x, e.y) {
-				a.setGitGutter(p.split)
+			if view, ok := a.diffViewAt(e.x, e.y); ok {
+				a.setDiffView(view)
 				if a.focus != "tree" && a.review == nil {
 					a.focus = "code"
 				}

@@ -172,7 +172,7 @@ func (a *app) tabBar() {
 	a.fill(a.Width, 0, a.w-a.Width, topBar, a.top)
 	a.fill(a.Width, topBar-1, a.w-a.Width, 1, a.border)
 	layout, space := layoutBar(a.w, a.Width, topBar, a.hasDrafts(), a.frameStyle())
-	a.layoutTabs(space)
+	extent := a.layoutGuest(space)
 	// Inactive tabs and fades stop above the divider. Only the active
 	// tab's curved base extends through it to meet the document.
 	view := a.tabRow.view
@@ -198,7 +198,8 @@ func (a *app) tabBar() {
 	a.shiftX = scrollShift{}
 	a.tabFades(view, s.visualOffset(), s.limit())
 	a.full()
-	left := a.Width + max(4, min(space, a.tabRow.extent))
+	a.drawGuest()
+	left := a.Width + max(4, min(space, extent))
 	layout.drag.w += layout.drag.x - left
 	layout.drag.x = left
 	a.strip = layout

@@ -277,9 +277,9 @@ func (a *app) drawReview() {
 	}
 	a.icon(iconGitDiff, x+18, mid, a.dim)
 	right := a.note(x+34, mid+4, label, a.blue) + 14
-	a.note(right, mid+4, a.fitName(&a.small, path, max(0, a.w-right-152)), a.fg)
+	a.note(right, mid+4, a.fitName(&a.small, path, max(0, a.diffViewBar().x-right-8)), a.fg)
 	if len(r.lines) > 0 {
-		a.note(a.revisionToggle().x+8, mid+4, "Side by side", a.blue)
+		a.drawDiffViews()
 	}
 	a.icon(iconClose, a.w-18, mid, a.dim)
 	a.clip = box{x, s.header, w, s.height}
@@ -383,8 +383,8 @@ func (a *app) reviewMouse(e event) bool {
 	}
 	a.focus, a.paint = "review", true
 	if e.y < s.header {
-		if e.button == 1 && len(r.lines) > 0 && a.revisionToggle().has(e.x, e.y) {
-			a.setGitGutter(false)
+		if view, ok := a.diffViewAt(e.x, e.y); ok && e.button == 1 && len(r.lines) > 0 {
+			a.setDiffView(view)
 		} else if e.x >= a.w-36 && e.button == 1 {
 			a.closeReview()
 		}

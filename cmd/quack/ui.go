@@ -281,10 +281,11 @@ func (a *app) drawSidebarPane(p sidebarPane) {
 		case a.naming == nil:
 			selected = !a.entries[idx].staged && a.entries[idx].name != "" && a.entries[idx].name == a.activeName()
 		}
+		over := onRows && a.my >= max(topBar, y) && a.my < min(topBar+s.height, y+height)
 		if selected {
 			a.fill(0, y, a.Width, height, a.active)
 			a.fill(0, y, 2, height, a.blue)
-		} else if onRows && a.my >= max(topBar, y) && a.my < min(topBar+s.height, y+height) {
+		} else if over {
 			a.fill(0, y, a.Width, entryH, a.hover)
 		} else if searching && view.results[i].group {
 			a.fill(0, y, a.Width, entryH, a.pane.mix(a.fg, 13))
@@ -339,6 +340,11 @@ func (a *app) drawSidebarPane(p sidebarPane) {
 					a.note(cx-a.width(&a.small, badge)/2, mid+4, badge, marker)
 				}
 				a.clip.w = cx - 11
+				if a.canStageRow(e) {
+					b := a.stageBox(s, i)
+					a.drawStageButton(b, e, selected || over)
+					a.clip.w = b.x - 2
+				}
 			} else {
 				a.clip.w -= 6
 			}
