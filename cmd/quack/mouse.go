@@ -360,6 +360,12 @@ func (a *app) mouse(e event) {
 	searchRow := a.searchRow()
 	treeTop := searchRow.y + searchRow.h
 	if e.kind == evDown && e.button == 1 && e.x < a.Width && e.y >= a.contentBottom()-a.searchOptionHeight() && e.y < a.contentBottom() && !a.popupOpen() && !a.confirming() {
+		if e.y < a.contentBottom()-searchControlsHeight {
+			if a.sidebarResults() == &a.resultList {
+				a.jump(a.resultSelect)
+			}
+			return
+		}
 		if e.x < 122 {
 			a.toggleSearch(e.x < 56)
 		}

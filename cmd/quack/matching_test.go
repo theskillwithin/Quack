@@ -129,7 +129,7 @@ func TestProjectSearchTrackedInIgnoredFolder(t *testing.T) {
 			return
 		}
 		if want == 1 {
-			expected := result{path: name, line: 3, pos: strings.Index(body, strings.ToLower(query)), length: len(query), preview: strings.TrimSpace(line)}
+			expected := result{path: name, line: 3, pos: strings.Index(body, strings.ToLower(query)), length: len(query), preview: strings.TrimSpace(line), previewAt: strings.Index(strings.TrimSpace(line), strings.ToLower(query))}
 			if hits[0] != expected {
 				t.Errorf("query %q: got %+v, want %+v", query, hits[0], expected)
 			}

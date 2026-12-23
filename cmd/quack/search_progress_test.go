@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -186,7 +188,7 @@ func TestSearchKeepsSidebarUntilFirstHit(t *testing.T) {
 		if view == nil || view.resultRow != 1 || view.results[0].path != "a.go" || len(a.results) != 0 {
 			t.Fatal("lost preview or exposed stale results")
 		}
-		if view.quickResults != quick || quick && view.quickQuery != "a" || !quick && view.resultMatch.query != "a" {
+		if view.quickResults != quick || view.resultQuery != "a" {
 			t.Fatal("changed the previous results' formatting")
 		}
 		press(a, "Return", 0)
@@ -331,7 +333,7 @@ func TestSearchExcerptKeepsMatchInNarrowSidebar(t *testing.T) {
 	}
 	for columns, want := range map[int]string{3: "HIT", 7: "…eHITa…", 14: "beforeHITafter"} {
 		p.list = nil
-		p.drawExcerpt(matcher{query: "HIT"}, "beforeHITafter", 0, 8, columns*8)
+		p.drawExcerpt(result{preview: "beforeHITafter", previewAt: 6, length: 3}, 0, 8, columns*8)
 		var got []rune
 		for _, q := range p.list {
 			got = append(got, rune(q.u))
@@ -339,5 +341,24 @@ func TestSearchExcerptKeepsMatchInNarrowSidebar(t *testing.T) {
 		if string(got) != want {
 			t.Errorf("%d columns: got %q, want %q", columns, string(got), want)
 		}
+	}
+}
+
+func TestProjectSearchRepeatedMatch(t *testing.T) {
+	const line = "   🦆 hit\thit"
+	root := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(root, "saved"), []byte(line), 0600))
+	out := make(chan result)
+	go projectSearch(context.Background(), root, "hit", map[string]*tree{"draft": tiny(line)}, out)
+	seen := make(map[string]int)
+	for r := range out {
+		before, hit, after := r.excerptParts()
+		if hit != "hit" || before+hit+after != "🦆 hit hit" || len(before) != len("🦆 ")+seen[r.path]*4 {
+			t.Fatalf("incorrect repeated match: %+v", r)
+		}
+		seen[r.path]++
+	}
+	if seen["draft"] != 2 || seen["saved"] != 2 {
+		t.Fatal(seen)
 	}
 }
