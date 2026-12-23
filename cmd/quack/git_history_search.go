@@ -133,6 +133,13 @@ func (a *app) historyFieldKey(e event) bool {
 	return true
 }
 
+// The sync bar already names the branch. Keep a separate header for
+// search results, file history and comparisons with a selected base.
+func (a *app) compactHistory() bool {
+	h := a.history
+	return h != nil && h.base == nil && h.graph == nil && a.historyField() != nil && h.query.text == "" && a.sidebarTabs().w > 0 && a.syncHeight() > 0
+}
+
 func (a *app) drawHistorySearch(row box, f *input) {
 	field := a.searchBox()
 	mid := row.y + row.h/2
@@ -142,6 +149,13 @@ func (a *app) drawHistorySearch(row box, f *input) {
 	if f.text != "" {
 		field.w -= 22
 		a.icon(iconClose, a.Width-18, mid, a.dim)
+	}
+	if a.compactHistory() {
+		count := a.history.countLabel()
+		x := a.Width - 14 - a.width(&a.small, count)
+		if x > field.x+a.width(&a.files, "Search history")+12 {
+			a.note(x, mid+4, count, a.dim)
+		}
 	}
 	a.inputBox(f, field, "Search history", a.focus == "historyQuery")
 	a.fill(0, row.y+row.h-1, a.Width, 1, a.border)

@@ -25,7 +25,9 @@ func (a *app) sidebarTabs() box {
 
 func (a *app) sidebarView() sidebarView {
 	switch {
-	case a.searchMode() || a.focus == "search":
+	case a.quick:
+		return filesView
+	case a.search.text != "" || a.focus == "search" && !a.searchOnOpen:
 		return searchView
 	case a.history != nil:
 		return historyView
@@ -45,7 +47,8 @@ func sidebarTab(row box, view sidebarView) box {
 
 func (a *app) drawSidebarTabs(row box) {
 	current := a.sidebarView()
-	a.fill(row.x, row.h-1, row.w, 1, a.border)
+	a.fill(row.x, row.h-1, a.Width-row.x, 1, a.border)
+	a.fill(a.Width-1, 0, 1, row.h, a.border.mix(a.fg, 32))
 	for i, label := range [...]string{"Files", "Search", "Changes", "History"} {
 		view := sidebarView(i)
 		b := sidebarTab(row, view)
@@ -70,6 +73,7 @@ func (a *app) switchSidebar(view sidebarView) {
 			a.clearSearch()
 		}
 		a.focus = "search"
+		a.searchOnOpen = false
 		a.search.selectAll()
 		return
 	}

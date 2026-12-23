@@ -352,8 +352,12 @@ func TestSidebarViewSwitching(t *testing.T) {
 				t.Fatalf("view %v not selected or shifted after click", view)
 			}
 		}
+		press(a, "P", ctrl)
+		if !a.quick || a.sidebarView() != filesView || a.searchRow().h == 0 {
+			t.Fatal("Quick Open should search files under Files")
+		}
 		click(searchView)
-		if a.focus != "search" || a.searchBox().y < row.h {
+		if a.quick || a.focus != "search" || a.searchBox().y < row.h {
 			t.Fatal("search did not receive focus below the tabs")
 		}
 		a.search.set("needle")

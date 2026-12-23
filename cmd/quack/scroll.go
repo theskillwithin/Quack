@@ -194,7 +194,10 @@ func (a *app) sidebarPanes() (sidebarPane, sidebarPane) {
 		s = a.inspectorList(v, s)
 	} else if h := a.history; h != nil {
 		s.pos, s.count = &h.row, len(h.rows)
-		s.stride, s.inset = max(56, a.fieldLine()+33), gitHeaderHeight
+		s.stride = max(56, a.fieldLine()+33)
+		if !a.compactHistory() {
+			s.inset = gitHeaderHeight
+		}
 		s.height -= s.inset
 		if a.historyScroll().limit() > 0 {
 			s.height -= historyTrackHeight

@@ -302,25 +302,7 @@ func (a *app) drawHistoryGraph(i, mid, stride int) {
 	a.rounded(box{cx - 3, mid - 3, 6, 6}, 3, color)
 }
 
-func (a *app) drawHistory(s scrollList) {
-	if v := a.inspection(); v != nil {
-		a.drawInspector(v, s)
-		return
-	}
-	h := a.history
-	s.bound()
-	a.fill(0, s.header, a.Width-1, s.inset, a.pane.mix(a.fg, 13))
-	right := a.Width - 10
-	title := "HEAD → " + h.branch
-	if strings.HasPrefix(h.branch, "HEAD ") {
-		title = h.branch
-	}
-	if h.file != "" {
-		title = h.file
-	}
-	if h.base != nil {
-		title = "Base · " + h.base.label()
-	}
+func (h *gitHistory) countLabel() string {
 	label := "Commits"
 	if h.total == 1 {
 		label = "1 commit"
@@ -339,6 +321,24 @@ func (a *app) drawHistory(s scrollList) {
 			}
 		}
 	}
+	return label
+}
+
+func (a *app) drawHistoryHeader(s scrollList) {
+	h := a.history
+	a.fill(0, s.header, a.Width-1, s.inset, a.pane.mix(a.fg, 13))
+	right := a.Width - 10
+	title := "HEAD → " + h.branch
+	if strings.HasPrefix(h.branch, "HEAD ") {
+		title = h.branch
+	}
+	if h.file != "" {
+		title = h.file
+	}
+	if h.base != nil {
+		title = "Base · " + h.base.label()
+	}
+	label := h.countLabel()
 	end := a.text(12, s.header+19, label, a.fg)
 	if space := right - end - 10; a.width(&a.small, title) > space {
 		if h.file == "" && h.base == nil {
@@ -347,6 +347,18 @@ func (a *app) drawHistory(s scrollList) {
 		title = a.fitName(&a.small, title, space)
 	}
 	a.note(right-a.width(&a.small, title), s.header+18, title, a.dim)
+}
+
+func (a *app) drawHistory(s scrollList) {
+	if v := a.inspection(); v != nil {
+		a.drawInspector(v, s)
+		return
+	}
+	h := a.history
+	s.bound()
+	if s.inset > 0 {
+		a.drawHistoryHeader(s)
+	}
 	a.clip = box{0, s.top(), a.Width - 1, s.height}
 	track := a.sidebarTrack(s)
 	if track.w > 0 {

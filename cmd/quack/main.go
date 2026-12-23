@@ -424,6 +424,7 @@ func (a *app) loadProject(file string) {
 	} else {
 		a.activate(a.Active)
 		a.focus = "search"
+		a.searchOnOpen = true
 	}
 	a.opened = time.Time{}
 }

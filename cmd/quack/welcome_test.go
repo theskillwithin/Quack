@@ -358,8 +358,11 @@ func TestFolderSearchAutofocus(t *testing.T) {
 		t.Fatal("explicit file should focus the editor")
 	}
 	a.loadProject("")
+	if a.sidebarView() != filesView {
+		t.Fatal("folder autofocus should leave Files selected")
+	}
 	a.typed("needle")
-	if a.search.text != "needle" || a.quick || a.doc().dirty() {
+	if a.sidebarView() != searchView || a.search.text != "needle" || a.quick || a.doc().dirty() {
 		t.Fatal("opening a folder should focus project search even with restored tabs")
 	}
 	a.key(event{key: "Escape"})

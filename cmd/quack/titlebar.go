@@ -55,7 +55,7 @@ func (a *app) backBox() box {
 func (a *app) searchRow() box {
 	if tabs := a.sidebarTabs(); tabs.w > 0 {
 		h := 0
-		if a.sidebarView() == searchView || a.historyField() != nil {
+		if a.searchMode() || a.focus == "search" || a.historyField() != nil {
 			h = max(36, a.fieldLine()+6)
 		}
 		return box{0, tabs.h, a.Width, h}
@@ -75,7 +75,9 @@ func (a *app) showSearchIcon() bool {
 func (a *app) searchBox() box {
 	row := a.searchRow()
 	left := row.x + 34
-	if !a.showSearchIcon() {
+	if a.quick && a.search.text != "" && a.sidebarTabs().w > 0 {
+		left = row.x + 90
+	} else if !a.showSearchIcon() {
 		left = row.x + 11
 	}
 	right := a.Width - 10
