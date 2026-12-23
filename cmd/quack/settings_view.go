@@ -124,10 +124,11 @@ func (a *app) settingsView() {
 		a.themeTile(i, box{left, y + 111, right - left, 103})
 	}
 	a.label(&a.strong, x, y+259, "Keyboard mode", a.fg)
-	bw := min(128, (w-128-2*gap)/3)
+	const modeGap = 2
+	bw := min(128, (w-128-2*modeGap)/3)
 	for i, name := range keyboardModes {
 		id := firstKeyboard + setting(i)
-		b := box{x + w - 3*bw - 2*gap + i*(bw+gap), y + 235, bw, 38}
+		b := box{x + w - 3*bw - 2*modeGap + i*(bw+modeGap), y + 235, bw, 38}
 		bg, fg := a.buttonBase(a.control(id, b)), a.fg
 		if name == a.prefs.KeyboardMode {
 			bg, fg = a.blue, a.bg
@@ -163,8 +164,8 @@ func (a *app) settingsView() {
 	a.preview(preview)
 	nextY := preview.y + preview.h
 	section := func(label string, items []option) {
-		end := a.label(&a.strong, x, nextY+34, label, a.fg)
-		a.fill(end+14, nextY+29, x+w-end-14, 1, a.border)
+		a.fill(x, nextY+10, w, 1, a.border)
+		a.label(&a.strong, x, nextY+38, label, a.fg)
 		nextY += sectionH
 		for i, item := range items {
 			b := box{x + i%columns*(w/columns), nextY + i/columns*44, w / columns, 40}
@@ -323,18 +324,28 @@ func (a *app) themeTile(i int, b box) {
 
 func (a *app) stepper(b box, id setting, label, value string, lower, higher bool) {
 	a.text(b.x, b.y-13, label, a.fg)
-	a.well(b, 7, a.border, false)
+	edge := a.border
+	if lower || higher {
+		edge = edge.mix(a.fg, 35)
+	}
+	a.rounded(b, 7, edge)
+	a.rounded(b.inset(1), 6, a.bg)
+	for _, x := range []int{b.x + 36, b.x + b.w - 36} {
+		a.fill(x, b.y+5, 1, b.h-10, edge)
+	}
 	for i, icon := range []symbol{iconMinus, iconPlus} {
 		k := box{b.x + i*(b.w-36), b.y, 36, b.h}
 		on := (lower || higher) && a.control(id+setting(i), k)
 		c := a.fg
 		if i == 0 && !lower || i == 1 && !higher {
 			c = a.muted
-		} else {
-			a.buttonFace(k.inset(3), 5, a.buttonBase(on), a.settings.pressed == id+setting(i))
-			if on {
-				c = a.blue
+		} else if on {
+			fill := a.active
+			if a.settings.pressed == id+setting(i) {
+				fill = a.selection
 			}
+			a.rounded(k.inset(3), 5, fill)
+			c = a.blue
 		}
 		a.icon(icon, k.x+18, b.y+19, c)
 	}
@@ -365,7 +376,6 @@ func (a *app) toggleSwitch(track box, on, over, pressed bool) {
 		a.rounded(track.inset(-2), 12, a.blue.opacity(53))
 	}
 	a.rounded(track, 10, fill)
-	a.light(track, 10, ink(0).opacity(48))
 	dot := box{track.x + 2, track.y + 2, 16, 16}
 	if on {
 		dot.x += 16
