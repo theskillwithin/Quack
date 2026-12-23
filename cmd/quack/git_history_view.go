@@ -146,6 +146,9 @@ func (a *app) historyLayout(i int) historyLayout {
 		l.more = more(n)
 		x += l.more.w
 	}
+	if len(c.refs) > 0 {
+		x += 5
+	}
 	l.subject = x
 	return l
 }
@@ -411,7 +414,11 @@ func (a *app) drawHistory(s scrollList) {
 		l := a.historyLayout(i)
 		tint := a.laneColor(c.lane)
 		a.fill(l.hash, y+s.stride-1, a.clip.w-l.hash-6, 1, a.border)
-		a.historySubject(l.hash, mid, c.subject)
+		font := &a.ui
+		if current {
+			font = &a.caption
+		}
+		a.historySubject(l.hash, mid, c.subject, font)
 		mid += historyMetaOffset
 		a.note(l.hash, mid+4, c.id[:7], tint)
 		for j, b := range l.labels {
@@ -459,22 +466,22 @@ func (a *app) drawHistory(s scrollList) {
 }
 
 // Prefer two complete lines over an ellipsis in the middle of the subject.
-func (a *app) historySubject(x, mid int, subject string) {
+func (a *app) historySubject(x, mid int, subject string, font *face) {
 	room := a.clip.w - x - 6
 	if room <= 0 {
 		return
 	}
-	first, rest := a.commitLine(subject, room, &a.ui)
+	first, rest := a.commitLine(subject, room, font)
 	if rest == "" {
-		a.text(x, mid-4, first, a.fg)
+		a.label(font, x, mid-4, first, a.fg)
 		return
 	}
-	a.text(x, mid-13, first, a.fg)
-	second, tail := a.commitLine(rest, room, &a.ui)
+	a.label(font, x, mid-13, first, a.fg)
+	second, tail := a.commitLine(rest, room, font)
 	if tail != "" {
-		second = a.fitLabel(&a.ui, second+"…", room, ellipsisEnd)
+		second = a.fitLabel(font, second+"…", room, ellipsisEnd)
 	}
-	a.text(x, mid+4, second, a.fg)
+	a.label(font, x, mid+4, second, a.fg)
 }
 
 func (a *app) historyHint(c *historyCommit) {

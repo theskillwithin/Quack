@@ -15,7 +15,7 @@ func TestSystemFontOrder(t *testing.T) {
 	for _, pair := range [][2]string{{dejavuMonoPath, dejavuMonoPath}, {"", firaCodePath}} {
 		f, err := editorFonts(pair[0])
 		must(t, err)
-		if f.path != pair[1] || f.sans == nil {
+		if f.path != pair[1] || f.sans == nil || f.strong == nil {
 			t.Fatal("font preference", pair, f.path)
 		}
 	}

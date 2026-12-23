@@ -31,7 +31,7 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 	if p.split {
 		label = "Gutter view"
 		if space := end - a.revisionDivider() - 12; space > 50 {
-			a.note(a.revisionDivider()+10, mid+4, a.fitName(&a.small, p.rightTitle, space), a.fg)
+			a.label(&a.caption, a.revisionDivider()+10, mid+4, a.fitName(&a.caption, p.rightTitle, space), a.fg)
 		}
 		end = min(end, a.revisionDivider()-6)
 	}
@@ -60,8 +60,8 @@ func (a *app) drawRevisionBar(p *revisionPreview) {
 	if w := a.width(&a.small, message) + 14; space-w >= 100 {
 		space -= w
 	}
-	title := a.fitName(&a.small, p.leftTitle, space)
-	x := a.note(a.Width+12, mid+4, title, a.blue) + 14
+	title := a.fitName(&a.caption, p.leftTitle, space)
+	x := a.label(&a.caption, a.Width+12, mid+4, title, a.fg) + 14
 	if x+a.width(&a.small, message) <= end {
 		a.note(x, mid+4, message, a.dim)
 	}
@@ -113,7 +113,9 @@ func (p *revisionPreview) replacement(h *gitHunk, right bool) cursor {
 
 func (a *app) drawReplacement(span selectionSpan, rtl hebrewRuns, x, y int, tint ink) {
 	rtl.spans(span, func(part selectionSpan) {
-		a.fill(x+part.left*a.cw, y+2, (part.right-part.left)*a.cw, a.lh-4, tint.opacity(56))
+		left, width := x+part.left*a.cw, (part.right-part.left)*a.cw
+		a.fill(left, y+2, width, a.lh-4, tint.opacity(42))
+		a.fill(left, y+a.lh-3, width, 1, tint)
 	})
 }
 

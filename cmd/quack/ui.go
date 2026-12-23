@@ -88,7 +88,8 @@ func (a *app) fileIcon(x, y int, name string) {
 	if len(ext) > 2 || len(ext) == 0 {
 		a.icon(iconFile, x+7, y, c)
 	} else {
-		a.note(x, y+4, strings.ToUpper(ext), c)
+		label := strings.ToUpper(ext)
+		a.label(&a.tag, x+8-a.width(&a.tag, label)/2, y+4, label, c)
 	}
 }
 func (a *app) drawSearch() {
@@ -199,7 +200,7 @@ func (a *app) drawGitHeader(p sidebarPane, hover bool) {
 		a.fill(0, p.header, 2, p.inset, a.blue)
 	}
 	mid := p.header + p.inset/2
-	font := &a.ui
+	font := &a.strong
 	n := strconv.Itoa(count)
 	x, right := 34, a.Width-30-a.width(font, n)
 	// Give the label and count priority on narrow sidebars.

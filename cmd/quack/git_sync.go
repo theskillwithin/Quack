@@ -160,17 +160,17 @@ func (a *app) syncVisible() bool {
 	return a.remote == nil && a.git.branch != "" && (a.gitView != nil || a.history != nil && a.history.file == "") && a.sidebarResults() == nil
 }
 
-// In History, group remote actions when neither direction has a
+// Group remote actions when neither direction has a
 // configured target. Keep sync progress and recovery controls visible.
-func (a *app) historyGitMenu() bool {
+func (a *app) compactGitActions() bool {
 	s := a.syncUI.snap
-	return a.history != nil && a.sidebarTabs().w > 0 && s.Push.Remote == "" && s.Pull.Remote == "" &&
+	return a.sidebarTabs().w > 0 && s.Push.Remote == "" && s.Pull.Remote == "" &&
 		!a.syncUI.recovery && !a.git.conflicts && s.Operation == ""
 }
 
 func (a *app) syncHeight() int {
 	if a.syncVisible() && a.syncUI.snap.Root != "" && a.inspection() == nil {
-		if a.historyGitMenu() {
+		if a.compactGitActions() {
 			return 30
 		}
 		height := 60
@@ -336,7 +336,7 @@ func (a *app) syncBar(x, y int, click bool) bool {
 		}
 		return true
 	}
-	menu := a.historyGitMenu()
+	menu := a.compactGitActions()
 	if !click {
 		label := "Local refs · Fetch to refresh"
 		if stamp := u.fetched[s.Pull.Remote]; !stamp.IsZero() {
@@ -368,7 +368,7 @@ func (a *app) syncBar(x, y int, click bool) bool {
 		if menu {
 			right -= 84
 		}
-		end := a.text(36, top+19, a.fitName(&a.ui, branch, (right-33)/2), a.fg)
+		end := a.label(&a.strong, 36, top+19, a.fitName(&a.strong, branch, (right-33)/2), a.fg)
 		label = a.fitLabel(&a.small, label, right-end-10, ellipsisEnd)
 		a.note(right-a.width(&a.small, label), top+18, label, a.dim)
 	}

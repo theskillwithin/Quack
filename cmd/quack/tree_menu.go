@@ -279,11 +279,16 @@ func (a *app) drawTreeMenu() {
 		} else if action.mode == "rename" {
 			key = "F2"
 		}
+		width := r.w - 46
 		if key := profileShortcut(a.prefs.KeyboardMode, key); key != "" {
-			a.keycap(r.x+r.w-9, r.y+r.h/2, key, hint)
+			width -= a.keycap(r.x+r.w-9, r.y+r.h/2, key, hint) + 8
 		}
 		a.icon(action.icon, r.x+18, r.y+r.h/2, glyph)
-		a.text(r.x+37, r.y+r.h/2+5, action.label, fg)
+		font := &a.ui
+		if i == m.selected && !m.disabled(i) && a.width(&a.strong, action.label) <= width {
+			font = &a.strong
+		}
+		a.label(font, r.x+37, r.y+r.h/2+5, a.fitName(font, action.label, width), fg)
 	}
 }
 

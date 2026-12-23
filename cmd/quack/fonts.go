@@ -38,10 +38,11 @@ func nativeFontDirs() []string {
 func matchFont(family string) string {
 	if dirs := nativeFontDirs(); dirs != nil {
 		names := map[string][]string{
-			"Go Mono":    {"Go-Mono.ttf", "GoMono-Regular.ttf"},
-			"monospace":  {"JetBrainsMono-Regular.ttf", "FiraCode-Regular.ttf", "consola.ttf", "Menlo.ttc", "Courier New.ttf", "lucon.ttf"},
-			"sans-serif": {"segoeui.ttf", "Arial.ttf", "Helvetica.ttc"},
-			"emoji":      {"seguiemj.ttf", "Apple Color Emoji.ttc"},
+			"Go Mono":                    {"Go-Mono.ttf", "GoMono-Regular.ttf"},
+			"monospace":                  {"JetBrainsMono-Regular.ttf", "FiraCode-Regular.ttf", "consola.ttf", "Menlo.ttc", "Courier New.ttf", "lucon.ttf"},
+			"sans-serif":                 {"segoeui.ttf", "Arial.ttf", "Helvetica.ttc"},
+			"sans-serif:weight=semibold": {"seguisb.ttf", "Arial Bold.ttf", "segoeuib.ttf"},
+			"emoji":                      {"seguiemj.ttf", "Apple Color Emoji.ttc"},
 		}
 		for _, name := range names[family] {
 			for _, dir := range dirs {
@@ -104,8 +105,8 @@ func readMono(path string) *opentype.Font {
 }
 
 type systemFonts struct {
-	mono, sans *opentype.Font
-	path       string
+	mono, sans, strong *opentype.Font
+	path               string
 }
 
 func loadFonts(paths ...string) (systemFonts, error) {
@@ -124,6 +125,13 @@ func loadFonts(paths ...string) (systemFonts, error) {
 		}
 	}
 	fonts.sans = sansFont(dejavuSansPath, fonts.mono)
+	fonts.strong = readFont("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+	if fonts.strong == nil {
+		fonts.strong = readFont(matchFont("sans-serif:weight=semibold"))
+	}
+	if fonts.strong == nil {
+		fonts.strong = fonts.sans
+	}
 	return fonts, nil
 }
 

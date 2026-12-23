@@ -163,30 +163,26 @@ func (p *painter) panel(b box, r int) {
 	p.shadow(b)
 	p.rounded(b, r, p.bg.mix(p.fg, 64))
 	p.rounded(b.inset(1), r-1, p.bg.mix(p.fg, 5))
-	p.light(b.inset(1), r-1, ink(0xffffff).mix(p.blue, 120).opacity(18))
 }
 
-// A raised face casts a short shadow. Reverse the light when pressed.
+// Keep the edge visible on pale themes and darken the face on press.
 func (p *painter) buttonFace(b box, r int, base ink, pressed bool) {
-	shadow := b
-	shadow.y++
 	if pressed {
-		p.rounded(b, r, base.mix(0, 80))
-		p.rounded(b.inset(1), r-1, base)
-		p.light(b.inset(1), r-1, ink(0).opacity(105))
-		return
+		base = base.mix(0, 48)
 	}
-	p.rounded(shadow, r, ink(0).opacity(58))
-	p.rounded(b, r, base.mix(0, 52))
+	p.rounded(b, r, base.mix(p.fg, 32))
 	p.rounded(b.inset(1), r-1, base)
-	p.light(b.inset(1), r-1, ink(0xffffff).opacity(34))
 }
 
 func (p *painter) iconLabel(b box, icon symbol, label string, fg ink) {
-	x := b.x + b.w/2 - (p.width(&p.ui, label)+28)/2
+	font := &p.ui
+	if fg == p.bg && p.width(&p.strong, label)+36 <= b.w {
+		font = &p.strong
+	}
+	x := b.x + b.w/2 - (p.width(font, label)+28)/2
 	y := b.y + b.h/2
 	p.icon(icon, x+10, y, fg)
-	p.text(x+28, y+5, label, fg)
+	p.label(font, x+28, y+5, label, fg)
 }
 
 func (p *painter) buttonBase(hover bool) ink {

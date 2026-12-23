@@ -347,6 +347,7 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 	disabled := a.disabledPart(id)
 	over := !disabled && b.has(a.mx, a.my)
 	bg, fg := a.buttonBase(over), a.fg
+	font := &a.ui
 	switch id {
 	case caseOption, wordOption:
 		if id == caseOption && !a.options.IgnoreCase || id == wordOption && a.options.WholeWord {
@@ -354,6 +355,9 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 		}
 	case closeSave, jumpLine, replaceOne, connectRemote:
 		bg, fg = a.blue, a.bg
+		if !disabled && a.width(&a.strong, label) <= b.w-10 {
+			font = &a.strong
+		}
 		if over {
 			bg = bg.mix(a.fg, 42)
 		}
@@ -375,7 +379,7 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 			a.fill(b.x+9, b.y+b.h-3, b.w-18, 2, a.blue)
 		}
 	}
-	a.text(b.x+(b.w-a.width(&a.ui, label))/2, b.y+b.h/2+5, label, fg)
+	a.label(font, b.x+(b.w-a.width(font, label))/2, b.y+b.h/2+5, label, fg)
 }
 
 func (a *app) dialogField(l dialogLayout, id dialogPart, placeholder string) {
@@ -544,11 +548,7 @@ func (a *app) drawModal(l dialogLayout) {
 	a.fill(0, 0, a.w, a.h, ink(0).opacity(135))
 	a.panel(b, 13)
 	if a.dialogTitle.Face == nil {
-		bold := readFont("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
-		if bold == nil {
-			bold = a.systemFonts.sans
-		}
-		a.dialogTitle = newFace(bold, a.px(18))
+		a.dialogTitle = newFace(a.systemFonts.strong, a.px(18))
 	}
 }
 

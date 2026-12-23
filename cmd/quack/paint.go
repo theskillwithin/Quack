@@ -52,6 +52,7 @@ type painter struct {
 	penX, penY, nextY          int
 	code, ui, small, heading   face
 	files, italic, dialogTitle face
+	strong, caption, tag       face
 	hoverFonts                 *hoverFonts
 	fileBaseline, fileLine     int
 	monoName                   string
@@ -100,6 +101,9 @@ func (a *app) fonts() {
 		p.files.Close()
 		p.small.Close()
 		p.heading.Close()
+		p.strong.Close()
+		p.caption.Close()
+		p.tag.Close()
 		p.releaseHoverFonts()
 		if p.dialogTitle.Face != nil {
 			p.dialogTitle.Close()
@@ -121,7 +125,10 @@ func (a *app) fonts() {
 	// Reuse the file face and advances so pinning never moves adjacent tabs.
 	p.italic = face{p.files.Face, make(map[rune]glyph)}
 	p.small = newFace(sans, p.px(13))
-	p.heading = newFace(sans, p.px(25))
+	p.heading = newFace(p.systemFonts.strong, p.px(24))
+	p.strong = newFace(p.systemFonts.strong, p.px(14))
+	p.caption = newFace(p.systemFonts.strong, p.px(13))
+	p.tag = newFace(p.systemFonts.strong, p.px(11))
 	advance, _ := p.code.GlyphAdvance('M')
 	p.cw = max(1, p.logical(advance.Round()))
 	p.lh = size*a.prefs.LineHeight/100 + 1
@@ -143,6 +150,9 @@ func (p *painter) resetAtlas() {
 	}
 	clear(p.small.glyphs)
 	clear(p.heading.glyphs)
+	clear(p.strong.glyphs)
+	clear(p.caption.glyphs)
+	clear(p.tag.glyphs)
 	clear(p.dialogTitle.glyphs)
 	clear(p.operators)
 	clear(p.emojis)

@@ -42,9 +42,13 @@ func (a *app) drawSearchResult(view *resultList, i, mid int) {
 	}
 
 	const left = 36
-	name := a.fitName(&a.files, filepath.Base(v.path), right-left)
+	font := &a.files
+	if v.group {
+		font, baseline = &a.strong, mid+5
+	}
+	name := a.fitName(font, filepath.Base(v.path), right-left)
 	// A repeated directory must never hide the distinguishing part of a filename.
-	room := right - left - a.width(&a.files, name) - 10
+	room := right - left - a.width(font, name) - 10
 	if dir := filepath.Dir(v.path); dir != "." && room >= 40 {
 		if a.width(&a.small, dir) > room {
 			leaf := filepath.Base(dir)
@@ -58,7 +62,7 @@ func (a *app) drawSearchResult(view *resultList, i, mid int) {
 	if view.quickResults && view.resultQuery != "" && subsequence(strings.ToLower(name), view.resultQuery) {
 		a.drawQuickName(name, view.resultQuery, left, baseline, color)
 	} else {
-		a.label(&a.files, left, baseline, name, color)
+		a.label(font, left, baseline, name, color)
 	}
 }
 
@@ -70,7 +74,7 @@ func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) 
 		tint := color
 		for _, r := range strings.ToLower(name[:n]) {
 			if rest, ok := strings.CutPrefix(query, string(r)); ok {
-				query, tint = rest, p.gold
+				query, tint = rest, p.searchHit
 			}
 		}
 		x = p.label(&p.files, x, baseline, name[:n], tint)
@@ -82,12 +86,12 @@ func (p *painter) drawQuickName(name, query string, x, baseline int, color ink) 
 // Keep the hit in view, sharing any spare space between its two sides.
 func (p *painter) drawExcerpt(v result, x, baseline, right int) {
 	before, hit, after := v.excerptParts()
-	hit = p.fitName(&p.ui, hit, right-x)
-	room := right - x - p.width(&p.ui, hit)
+	hit = p.fitName(&p.strong, hit, right-x)
+	room := right - x - p.width(&p.strong, hit)
 	left := max(room/2, room-p.width(&p.ui, after))
 	before = p.excerptPrefix(before, left)
 	x = p.label(&p.ui, x, baseline, before, p.dim)
-	x = p.label(&p.ui, x, baseline, hit, p.gold)
+	x = p.label(&p.strong, x, baseline, hit, p.searchHit)
 	after = p.fitLabel(&p.ui, after, right-x, ellipsisEnd)
 	if strings.HasSuffix(after, "…") {
 		if word := strings.LastIndexByte(after, ' '); word > 0 && len(after)-word <= len("…")+6 {
@@ -141,13 +145,13 @@ func (a *app) drawSearchDetail(v result, y, height int) {
 	location := v.path + ":" + strconv.Itoa(v.line)
 	a.note(12, y+17, a.fitName(&a.small, location, room), a.blue)
 	before, hit, after := v.excerptParts()
-	hit = a.fitName(&a.ui, hit, room)
+	hit = a.fitName(&a.strong, hit, room)
 	// Try to keep the rest of a matched identifier on the same line.
 	suffix, _, _ := strings.Cut(after, " ")
-	left := room - a.width(&a.ui, hit)
+	left := room - a.width(&a.strong, hit)
 	before = a.excerptPrefix(before, max(left/2, left-a.width(&a.ui, suffix)))
 	x := a.text(12, y+37, before, a.fg)
-	x = a.text(x, y+37, hit, a.gold)
+	x = a.label(&a.strong, x, y+37, hit, a.searchHit)
 	if x < a.Width-30 {
 		first, rest := a.commitLine(after, a.Width-12-x, &a.ui)
 		a.text(x, y+37, first, a.fg)
