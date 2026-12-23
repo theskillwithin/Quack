@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -510,6 +512,33 @@ func subsequence(name, query string) bool {
 		name = name[i+size:]
 	}
 	return true
+}
+
+// Closer matches have a lower rank: the start of a file name, then text
+// inside the name, then inside the path, then letters across gaps.
+func quickRank(path, query string) int {
+	path = strings.ToLower(path)
+	name := path[strings.LastIndexAny(path, `/\`)+1:]
+	switch {
+	case strings.HasPrefix(name, query):
+		return 0
+	case strings.Contains(name, query):
+		return 1
+	case strings.Contains(path, query):
+		return 2
+	}
+	return 3
+}
+
+// Files arrive in directory order. Place each after its equals so rows
+// already on screen keep their relative order, and keep a chosen row chosen.
+func (a *app) insertQuick(v result) {
+	rank := quickRank(v.path, a.resultQuery)
+	i := sort.Search(len(a.results), func(i int) bool { return quickRank(a.results[i].path, a.resultQuery) > rank })
+	a.results = slices.Insert(a.results, i, v)
+	if a.resultSelect > 0 && i <= a.resultSelect && len(a.results) > 1 {
+		a.resultSelect++
+	}
 }
 
 func quickSearch(ctx context.Context, root, query string, out chan<- result, remote *sshProject) {

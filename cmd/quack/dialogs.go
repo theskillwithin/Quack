@@ -72,10 +72,11 @@ func (a *app) findBar(h, field int) dialogLayout {
 	if a.dialog == "replace" {
 		y += field + 14
 		if !a.finder.selection {
-			l.parts[replaceOne] = box{a.w - 267, y + (field-34)/2, 106, 34}
+			l.parts[replaceOne] = box{end + 6, y + (field-34)/2, 106, 34}
 		}
-		l.parts[replaceEvery] = box{a.w - 155, y + (field-34)/2, 106, 34}
-		l.parts[replaceField] = box{start, y, a.w - 279 - start, field}
+		// Replace all keeps its place so the pointer can stay on it.
+		l.parts[replaceEvery] = box{end + 118, y + (field-34)/2, 106, 34}
+		l.parts[replaceField] = box{start, y, end - start, field}
 	}
 	return l
 }
@@ -371,12 +372,10 @@ func (a *app) dialogButton(id dialogPart, b box, label string) {
 		a.focusRing(b, 6)
 	}
 	if disabled {
-		base := a.bg.mix(a.fg, 12)
-		if bg == a.blue {
-			base = a.bg.mix(a.blue, 30) // Still the primary action once it's ready.
-		}
-		a.buttonFace(b, 6, base, false)
-		fg = a.dim
+		// An outline, like Commit before there is anything to commit.
+		a.rounded(b, 6, a.border)
+		a.rounded(b.inset(1), 5, a.pane)
+		fg = a.muted
 	} else {
 		a.buttonFace(b, 6, bg, over && a.dialogPressed == id)
 		if (id == caseOption || id == wordOption) && fg == a.blue {
